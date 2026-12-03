@@ -33,8 +33,9 @@ async function rpc(url, metodo, params, sessaoId, notificacao, extras) {
 // <PREFIXO>_MCP_HEADERS (JSON) acrescenta outros, para servidores que pedem um cabeçalho próprio.
 function cabecalhos(prefixo) {
   const h = {};
-  const tok = process.env[prefixo + '_MCP_TOKEN'];
-  if (tok) h.Authorization = /^bearer /i.test(tok) ? tok : 'Bearer ' + tok;
+  // tira espaços, quebras de linha, aspas e um "Bearer " colados junto com a chave
+  const tok = String(process.env[prefixo + '_MCP_TOKEN'] || '').trim().replace(/^["']|["']$/g, '').replace(/^bearer\s+/i, '').trim();
+  if (tok) h.Authorization = 'Bearer ' + tok;
   const extra = process.env[prefixo + '_MCP_HEADERS'];
   if (extra) { try { Object.assign(h, JSON.parse(extra)); } catch (e) { throw Object.assign(new Error(prefixo + '_MCP_HEADERS não é um JSON válido.'), { status: 500 }); } }
   return h;
