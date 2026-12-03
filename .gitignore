@@ -1,3 +1,4 @@
+*.pdf
+_site/
 node_modules/
 src_before_*.html
-*.pdf

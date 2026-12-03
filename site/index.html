@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Migrador MercadoPhone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f7fb,#11131c);--card:light-dark(#fff,#1a1d29);--ink:light-dark(#1b1f2e,#eef0f7);--mut:light-dark(#5b6275,#a5abbd);--line:light-dark(#e3e6f0,#2a2e3d);--blue:#5a77ff;--green:#90ff7b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:clamp(28px,5vw,64px) max(5vw,16px)}
+header{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between;margin-bottom:28px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h1 b{color:var(--blue)}
+.lead{color:var(--mut);margin:8px 0 0;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:16px}
+a.card{display:flex;flex-direction:column;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
+a.card:hover,a.card:focus-visible{border-color:var(--blue);transform:translateY(-2px);outline:none}
+a.card:focus-visible{box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 35%,transparent)}
+.tag{align-self:start;font-size:13px;font-weight:600;padding:3px 10px;border-radius:99px;background:color-mix(in srgb,var(--blue) 14%,transparent);color:var(--blue)}
+.tag.ok{background:color-mix(in srgb,var(--green) 35%,transparent);color:light-dark(#1d6b12,#90ff7b)}
+.card h2{margin:0;font-size:21px}
+.card p{margin:0;color:var(--mut);font-size:15px}
+.card .go{margin-top:auto;font-weight:600;color:var(--blue)}
+.note{margin-top:28px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:18px 20px}
+.note h3{margin:0 0 6px;font-size:17px}
+.note p{margin:0;color:var(--mut)}
+.note a{color:var(--blue);font-weight:600;overflow-wrap:anywhere}
+footer{margin-top:28px;color:var(--mut);font-size:14px}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){a.card{transition:none}a.card:hover{transform:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Migrador <b>MercadoPhone</b></h1>
+      <p class="lead">Ferramentas da equipe de importação: organizar planilhas de clientes no padrão do MercadoPhone, consultar o manual e acompanhar as calls de CRM.</p>
+    </div>
+  </header>
+
+  <div class="grid">
+    <a class="card" href="painel/">
+      <span class="tag">Modo local</span>
+      <h2>Organizador de planilhas</h2>
+      <p>Detecta o tipo, padroniza, valida e gera as planilhas de importação. Aqui roda só no seu navegador: escolha “Continuar sem login”.</p>
+      <span class="go">Abrir o painel →</span>
+    </a>
+    <a class="card" href="manual/">
+      <span class="tag ok">Completo</span>
+      <h2>Manual</h2>
+      <p>Passo a passo de cada etapa, com imagens das telas, regras de padronização, Fila do CC e problemas comuns.</p>
+      <span class="go">Ler o manual →</span>
+    </a>
+    <a class="card" href="calls-crm/">
+      <span class="tag">Precisa do claude.ai</span>
+      <h2>Calls de CRM</h2>
+      <p>Presença, funil e resumo das calls de CRM. Os dados vêm dos conectores do claude.ai.</p>
+      <span class="go">Abrir →</span>
+    </a>
+  </div>
+
+  <div class="note">
+    <h3>Para importar de verdade, use o link do claude.ai</h3>
+    <p>Envio ao Google Drive, aviso no Slack, conclusão do pedido no Customer Center, mensagem ao cliente no CRM Phone e o relatório da equipe só funcionam no painel aberto pelo claude.ai, logado com a conta da Mercado Phone:
+    <a href="https://claude.ai/artifact/V6j66zHa5G2dZdpDmkQC7G">claude.ai/artifact/V6j66zHa5G2dZdpDmkQC7G</a></p>
+  </div>
+
+  <footer>Código em <a href="https://github.com/atendimentomercphone/migrador-mp">atendimentomercphone/migrador-mp</a>. O site é atualizado a cada mudança no branch main.</footer>
+</div>
+</body>
+</html>
