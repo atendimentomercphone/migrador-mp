@@ -13,6 +13,9 @@ Painel de página única que organiza planilhas de clientes no padrão de import
 - Painel: https://claude.ai/artifact/V6j66zHa5G2dZdpDmkQC7G
 - Manual: https://claude.ai/artifact/PAJRZS5FTw8UCc37zpkvJD
 
+## Outros painéis
+- `painel-calls-crm/`: painel "Calls de CRM" (veja o README da pasta), trazido do `import_data` em 03/12/2026.
+
 ## Estrutura
 - `src.html`: fonte da página (edite este arquivo).
 - `build.py`: gera `painel.html` injetando os modelos de `models.json`.

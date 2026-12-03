@@ -1,0 +1,1736 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Calls de CRM</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
+<style>
+/* Layout: faixa escura de comando (título, contagem para a próxima call, números) → anel de presença + funil + terça×quinta → gráfico clicável por call → alertas acionáveis → lista de calls em acordeão com filtros. */
+:root{
+  --bg:#eef2f6; --surface:#ffffff; --sunk:#e6ecf2; --line:#d3dce5; --fg:#121c26; --muted:#58697a;
+  --band:#0e1a26; --band-2:#16283a; --band-fg:#eaf1f8; --band-muted:#8fa6bb; --band-line:#24394d;
+  --accent:#2f6fe0; --accent-soft:#e2ebfb; --glow:rgba(47,111,224,.35);
+  --ok:#17955a; --ok-soft:#d9f2e5; --bad:#d4483b; --bad-soft:#fbe1dd; --warn:#b07400; --warn-soft:#fbefd2; --idle:#93a3b2;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --shadow:0 1px 2px rgba(16,28,40,.06),0 8px 24px -12px rgba(16,28,40,.18);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0b121a; --surface:#131d28; --sunk:#1a2633; --line:#263545; --fg:#e4ecf3; --muted:#91a3b4;
+  --band:#08111a; --band-2:#102030; --band-fg:#eaf1f8; --band-muted:#8399ae; --band-line:#1d3044;
+  --accent:#6aa0f5; --accent-soft:#1a2b45; --glow:rgba(106,160,245,.35);
+  --ok:#4fc58a; --ok-soft:#133224; --bad:#f07a6e; --bad-soft:#3b1e1b; --warn:#e2b24f; --warn-soft:#3a2d14; --idle:#647585;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -14px rgba(0,0,0,.6); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0b121a; --surface:#131d28; --sunk:#1a2633; --line:#263545; --fg:#e4ecf3; --muted:#91a3b4;
+  --band:#08111a; --band-2:#102030; --band-fg:#eaf1f8; --band-muted:#8399ae; --band-line:#1d3044;
+  --accent:#6aa0f5; --accent-soft:#1a2b45; --glow:rgba(106,160,245,.35);
+  --ok:#4fc58a; --ok-soft:#133224; --bad:#f07a6e; --bad-soft:#3b1e1b; --warn:#e2b24f; --warn-soft:#3a2d14; --idle:#647585;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px -14px rgba(0,0,0,.6); color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.5}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.in{max-width:1200px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.015em}
+h2{font-size:17px;font-weight:700}
+.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.label{font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sp{justify-content:space-between}
+
+/* ---------- band ---------- */
+.band{background:var(--band);color:var(--band-fg);position:relative;overflow:hidden;padding-block:22px 26px}
+.band::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--band-line) 1px,transparent 1px),linear-gradient(90deg,var(--band-line) 1px,transparent 1px);background-size:28px 28px;opacity:.45;mask-image:radial-gradient(ellipse at 80% 0%,#000 10%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 80% 0%,#000 10%,transparent 70%)}
+.band::after{content:"";position:absolute;width:520px;height:520px;right:-160px;top:-300px;border-radius:50%;background:radial-gradient(circle,var(--glow),transparent 65%);pointer-events:none}
+.band .in{position:relative;z-index:1;display:grid;gap:20px}
+.band .label{color:var(--band-muted)}
+.band h1{font-size:clamp(28px,4vw,40px);font-weight:800}
+.band .sub{color:var(--band-muted);margin-top:2px}
+.next{display:grid;gap:4px;justify-items:end;text-align:right}
+.count{display:flex;gap:6px}
+.count div{background:var(--band-2);border:1px solid var(--band-line);border-radius:8px;padding:6px 8px;min-width:48px;text-align:center}
+.count b{display:block;font-family:var(--f-mono);font-size:20px;font-weight:600;line-height:1.1}
+.count span{font-size:10px;color:var(--band-muted);text-transform:uppercase;letter-spacing:.06em}
+.live{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--band-muted)}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok)}
+@media (prefers-reduced-motion:no-preference){.live i{animation:ping 2s infinite}}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(79,197,138,.6)}80%,100%{box-shadow:0 0 0 8px rgba(79,197,138,0)}}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+.kpi{background:var(--band-2);border:1px solid var(--band-line);border-radius:12px;padding:12px 14px;display:grid;gap:2px;position:relative;overflow:hidden;cursor:default;transition:transform .2s,border-color .2s}
+.kpi:hover{transform:translateY(-2px);border-color:var(--accent)}
+.kpi .v{font-family:var(--f-display);font-size:34px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.kpi .d{font-size:12px;color:var(--band-muted)}
+.kpi.ok .v{color:#5fd39a}.kpi.bad .v{color:#ff8a7e}
+.kpi svg{position:absolute;right:10px;top:12px;width:64px;height:24px;opacity:.9}
+button.ghost{background:transparent;color:var(--band-fg);border-color:var(--band-line)}
+button.ghost:hover{border-color:var(--accent);background:var(--band-2)}
+
+/* ---------- buttons ---------- */
+button,.btn{font:inherit;font-weight:600;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:7px 12px;cursor:pointer;text-decoration:none;display:inline-flex;gap:6px;align-items:center;transition:transform .12s,border-color .15s,background .15s,box-shadow .15s}
+button:hover,.btn:hover{border-color:var(--accent)}
+button:active,.btn:active{transform:scale(.97)}
+button:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff;box-shadow:0 6px 18px -8px var(--glow)}
+button.primary:hover{box-shadow:0 8px 22px -6px var(--glow)}
+button.small,.btn.small{padding:4px 10px;font-size:12px}
+button:disabled{opacity:.45;cursor:default;transform:none}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;display:inline-block}
+@media (prefers-reduced-motion:no-preference){.spin{animation:rot .7s linear infinite}}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ---------- main ---------- */
+main{padding-block:20px 56px}
+main .in{display:grid;gap:18px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;min-width:0;box-shadow:var(--shadow)}
+.g3{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+.g2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px}
+@media (max-width:900px){.g3,.g2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){
+  .rise{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes rise{from{transform:translateY(10px)}to{transform:none}}
+}
+.ring{display:grid;place-items:center;position:relative}
+.ring svg{width:180px;height:180px;max-width:100%}
+.ring .c{position:absolute;text-align:center}
+.ring .c b{font-family:var(--f-display);font-size:40px;font-weight:800;display:block;line-height:1}
+.ringleg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:12px}
+.ringleg b{display:block;font-family:var(--f-mono);font-size:16px}
+.funnel{display:grid;gap:10px}
+.fstep{display:grid;gap:4px}
+.fstep .top{display:flex;justify-content:space-between;font-size:13px}
+.fbar{height:26px;border-radius:7px;background:var(--sunk);overflow:hidden}
+.fbar span{display:flex;align-items:center;justify-content:flex-end;height:100%;padding-right:8px;color:#fff;font-family:var(--f-mono);font-size:12px;font-weight:600;border-radius:7px;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.drop{font-size:12px;color:var(--bad);font-weight:600}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.vs .side{border-radius:12px;padding:12px;background:var(--sunk);display:grid;gap:6px;position:relative;overflow:hidden}
+.vs .side b{font-family:var(--f-display);font-size:30px;font-weight:800;line-height:1}
+.vs .mini{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.vs .mini span{display:block;height:100%;background:var(--ok);transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.win{position:absolute;top:10px;right:10px}
+
+.chart{position:relative}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart .bar-g{cursor:pointer}
+.chart .bar-g rect{transition:opacity .15s}
+.chart .bar-g:hover rect.seg{opacity:.85}
+.chart .hit{fill:transparent}
+.chart .bar-g:hover .hit{fill:var(--accent-soft)}
+.tip{position:absolute;pointer-events:none;background:var(--fg);color:var(--bg);border-radius:8px;padding:8px 10px;font-size:12px;line-height:1.4;box-shadow:var(--shadow);transform:translate(-50%,-110%);white-space:nowrap;z-index:5}
+.tip b{font-family:var(--f-display)}
+@media (prefers-reduced-motion:no-preference){.grow{transform-box:fill-box;transform-origin:bottom;animation:grow .7s cubic-bezier(.2,.8,.2,1) both}@keyframes grow{from{transform:scaleY(.02)}}}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+.alerts{display:grid;gap:8px}
+.alert{display:grid;grid-template-columns:34px 1fr;gap:10px;align-items:start;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);transition:transform .15s,border-color .15s}
+.alert:hover{transform:translateX(3px);border-color:var(--accent)}
+.alert .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;font-size:15px;background:var(--warn-soft);color:var(--warn)}
+.alert.bad .ic{background:var(--bad-soft);color:var(--bad)}.alert.ok .ic{background:var(--ok-soft);color:var(--ok)}
+.alert b{font-weight:600}
+.alert .row{margin-top:6px}
+
+.bars{display:grid;gap:9px}
+.hb{display:grid;grid-template-columns:minmax(80px,130px) 1fr auto;gap:10px;align-items:center;font-size:13px}
+.hb .track{height:12px;border-radius:6px;background:var(--sunk);overflow:hidden;display:flex}
+.hb .track span{display:block;height:100%;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+
+/* ---------- list ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.seg{display:inline-flex;background:var(--sunk);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;padding:6px 11px;font-size:12.5px;border-radius:7px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.search{position:relative}
+.search input{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--fg);border-radius:8px;padding:7px 10px 7px 30px;width:220px;max-width:100%}
+.search input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.search svg{position:absolute;left:9px;top:50%;transform:translateY(-50%);width:14px;height:14px;stroke:var(--muted)}
+.sess{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;transition:border-color .2s,box-shadow .25s}
+.sess.flash{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.sess > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 16px}
+.sess > summary::-webkit-details-marker{display:none}
+.sess > summary:hover{background:var(--sunk)}
+.date{width:54px;text-align:center;border-radius:10px;background:var(--accent-soft);color:var(--accent);padding:6px 0;line-height:1.1}
+.date b{display:block;font-family:var(--f-display);font-size:22px;font-weight:800}
+.date span{font-size:11px;text-transform:uppercase;font-weight:700;letter-spacing:.05em}
+.sumline{display:grid;gap:5px;min-width:0}
+.sumline .t{font-weight:600}
+.stack{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--sunk);max-width:280px}
+.stack span{display:block;height:100%}
+.chev{width:18px;height:18px;stroke:var(--muted);transition:transform .25s}
+.sess[open] .chev{transform:rotate(180deg)}
+.sbody{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.sbody > div{padding:14px 16px;min-width:0;display:grid;gap:10px;align-content:start}
+.sbody > div + div{border-left:1px solid var(--line);background:var(--sunk)}
+@media (max-width:860px){.sbody{grid-template-columns:1fr}.sbody > div + div{border-left:0;border-top:1px solid var(--line)}.sess > summary{grid-template-columns:auto minmax(0,1fr)}.sess > summary .acts{grid-column:1/-1}}
+@media (prefers-reduced-motion:no-preference){.sess[open] .sbody{animation:open .3s ease both}@keyframes open{from{transform:translateY(-4px)}}}
+.people{display:grid;gap:8px}
+.person{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:10px;transition:background .15s}
+.person:hover{background:var(--sunk)}
+.av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-display);font-weight:700;font-size:14px;color:#fff;position:relative}
+.av::after{content:"";position:absolute;right:-1px;bottom:-1px;width:12px;height:12px;border-radius:50%;border:2px solid var(--surface);background:var(--idle)}
+.av.in::after{background:var(--ok)}.av.out::after{background:var(--bad)}
+.who{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meta{font-size:12px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip.ok{background:var(--ok-soft);color:var(--ok)}.chip.bad{background:var(--bad-soft);color:var(--bad)}.chip.warn{background:var(--warn-soft);color:var(--warn)}.chip.info{background:var(--accent-soft);color:var(--accent)}
+.tog{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.tog button{border:0;border-radius:0;padding:5px 9px;font-size:12px;background:var(--surface)}
+.tog button + button{border-left:1px solid var(--line)}
+.tog button.on-in{background:var(--ok);color:#fff}.tog button.on-out{background:var(--bad);color:#fff}
+.pacts{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+@media (max-width:560px){.person{grid-template-columns:38px minmax(0,1fr)}.pacts{grid-column:1/-1;justify-content:flex-start}}
+.notes{font-size:13px}
+.notes ul{margin:0;padding-left:18px;display:grid;gap:4px}
+.player{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--fg);transition:border-color .15s,transform .15s}
+.player:hover{border-color:var(--accent);transform:translateY(-1px)}
+.player .pl{width:36px;height:36px;border-radius:50%;background:var(--accent);display:grid;place-items:center;flex:none}
+.player .pl svg{width:14px;height:14px;fill:#fff;margin-left:2px}
+.empty{padding:26px;text-align:center;color:var(--muted)}
+.banner{padding:12px 14px;border-radius:10px;background:var(--warn-soft)}
+.banner.bad{background:var(--bad-soft)}
+
+.timeline{display:grid;gap:0;position:relative}
+.tl{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:12px;padding:10px 0;position:relative}
+.tl::before{content:"";position:absolute;left:9px;top:0;bottom:0;width:2px;background:var(--line)}
+.tl:first-child::before{top:18px}.tl:last-child::before{bottom:calc(100% - 18px)}
+.tl .dot{width:12px;height:12px;border-radius:50%;background:var(--surface);border:3px solid var(--accent);margin:4px 0 0 4px;position:relative;z-index:1}
+.tl.first .dot{background:var(--accent)}
+.avs{display:flex}
+.avs .av{width:26px;height:26px;font-size:11px;border:2px solid var(--surface);margin-left:-6px}
+.avs .av:first-child{margin-left:0}
+.avs .av::after{display:none}
+
+.ai{font-size:13.5px;line-height:1.65;min-height:60px}
+.ai h4{font-family:var(--f-display);font-size:14px;margin:12px 0 2px;display:flex;align-items:center;gap:8px}
+.ai h4::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--accent)}
+.ai p{margin:0;white-space:pre-wrap}
+.caret{display:inline-block;width:7px;height:1em;background:var(--accent);vertical-align:-2px;margin-left:2px}
+@media (prefers-reduced-motion:no-preference){.caret{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:0}}}
+.skel{border-radius:8px;background:linear-gradient(90deg,var(--sunk),var(--line),var(--sunk));background-size:200% 100%;height:14px}
+@media (prefers-reduced-motion:no-preference){.skel{animation:sh 1.2s infinite}@keyframes sh{to{background-position:-200% 0}}}
+
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--fg);max-width:560px;width:calc(100% - 32px);padding:0;box-shadow:var(--shadow)}
+dialog::backdrop{background:rgba(8,14,20,.55);backdrop-filter:blur(3px)}
+@media (prefers-reduced-motion:no-preference){dialog[open]{animation:pop .22s cubic-bezier(.2,.8,.2,1)}@keyframes pop{from{transform:scale(.96);opacity:.6}}}
+dialog .dl{padding:18px;display:grid;gap:12px}
+dialog ul{margin:0;padding-left:18px;font-size:13px;display:grid;gap:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.sel{font:inherit;font-weight:600;font-size:13px;border-radius:8px;border:1px solid var(--band-line);background:var(--band-2);color:var(--band-fg);padding:7px 10px;cursor:pointer}
+.sel:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#sumText,#dayText{font:13px/1.55 var(--f-mono);width:100%;min-height:300px;border:1px solid var(--line);border-radius:10px;background:var(--sunk);color:var(--fg);padding:12px;resize:vertical}
+#sumDlg,#dayDlg{max-width:680px}
+.sel2{font:inherit;font-weight:600;font-size:13px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:6px 10px;cursor:pointer;max-width:100%}
+.sel2:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* ---------- tabs ---------- */
+body[data-tab="temas"] .calls-only{display:none!important}
+.tabbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:8;background:var(--surface);border-bottom:1px solid var(--line)}
+.tabrow{display:flex;gap:4px;overflow-x:auto}
+.tab{display:inline-flex;align-items:center;padding:12px 14px;font-weight:600;font-size:14px;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent;white-space:nowrap;transition:color .15s,border-color .15s}
+.tab:hover{color:var(--fg)}
+.tab[aria-current="page"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* ---------- temas ---------- */
+#viewTemas{padding-block:20px 56px}
+#viewTemas .in{display:grid;gap:18px}
+input.sel2{cursor:text}
+.tkpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tk{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:2px;box-shadow:var(--shadow)}
+.tk .v{font-family:var(--f-display);font-size:30px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.tk .d{font-size:12px;color:var(--muted)}
+.rank{display:grid;gap:6px}
+.rk{border-radius:10px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.rk:hover{background:var(--sunk)}
+.rk[open]{border-color:var(--line);background:var(--sunk)}
+.rk > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px}
+.rk > summary::-webkit-details-marker{display:none}
+.rk .pos{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-family:var(--f-display);font-weight:800;background:var(--sunk);color:var(--muted)}
+.rk:nth-child(-n+3) .pos{background:var(--accent);color:#fff}
+.rk .nm{font-weight:600;min-width:0}
+.rk .tr{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:5px;display:flex}
+.rk .tr span{display:block;height:100%;transition:width 1s cubic-bezier(.2,.8,.2,1)}
+.rk .cnt{text-align:right;font-family:var(--f-mono);font-weight:600;font-size:15px}
+.rk .cnt small{display:block;font-family:var(--f-body);font-weight:500;font-size:11.5px;color:var(--muted)}
+.rk .ex{padding:0 12px 12px 54px;display:grid;gap:6px;font-size:13px}
+.rk .ex a{color:var(--accent);text-decoration:none}
+.rk .ex a:hover{text-decoration:underline}
+@media (max-width:560px){.rk .ex{padding-left:12px}}
+.cta{display:grid;justify-items:center;gap:10px;text-align:center;padding:28px 12px;border:1px dashed var(--line);border-radius:12px}
+.cta b{font-family:var(--f-display);font-size:17px}
+.faqs{display:grid;gap:12px}
+.faq{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;transition:box-shadow .2s,border-color .2s}
+.faq:hover{border-color:var(--accent)}
+.faq[open]{box-shadow:var(--shadow)}
+.faq > summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:14px;align-items:center;padding:14px 16px}
+.faq > summary::-webkit-details-marker{display:none}
+.frank{width:44px;height:44px;border-radius:12px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-family:var(--f-display);font-size:20px;font-weight:800}
+.fq{display:grid;gap:6px;min-width:0}
+.fq b{font-family:var(--f-display);font-size:16.5px;font-weight:700;line-height:1.3}
+.faq[open] .chev{transform:rotate(180deg)}
+.fbody{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);border-top:1px solid var(--line)}
+.fbody > div{padding:16px;min-width:0;display:grid;gap:12px;align-content:start}
+.fbody > div + div{border-left:1px solid var(--line);background:var(--sunk)}
+@media (max-width:860px){.fbody{grid-template-columns:1fr}.fbody > div + div{border-left:0;border-top:1px solid var(--line)}}
+.lead{margin:0;font-size:14.5px;line-height:1.6;max-width:65ch}
+.steps{margin:0;padding:0;list-style:none;display:grid;gap:6px;counter-reset:st}
+.steps li{counter-increment:st}
+.stp{width:100%;text-align:left;display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:start;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 10px;font-weight:500;line-height:1.5}
+.stp .ck{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-family:var(--f-mono);font-size:12px;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.stp .ck::before{content:counter(st)}
+.stp[aria-pressed="true"]{background:var(--ok-soft);border-color:transparent}
+.stp[aria-pressed="true"] .ck{background:var(--ok);color:#fff}
+.stp[aria-pressed="true"] .ck::before{content:"✓"}
+.stp[aria-pressed="true"] > span:last-child{text-decoration:line-through;text-decoration-color:var(--ok);color:var(--muted)}
+.tip2{padding:10px 12px;border-radius:10px;background:var(--warn-soft);font-size:13.5px}
+.media{display:flex;gap:10px;align-items:center;padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--line);text-decoration:none;color:var(--fg);transition:transform .15s,border-color .15s}
+.media:hover{border-color:var(--accent);transform:translateY(-1px)}
+.media .ic2{width:38px;height:38px;border-radius:10px;display:grid;place-items:center;flex:none;background:var(--accent);color:#fff}
+.media .ic2.g{background:var(--sunk);color:var(--accent);border:1px solid var(--line)}
+.media .ic2 svg{width:16px;height:16px}
+.media b{display:block;font-size:13.5px;line-height:1.3}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.gal button{padding:0;border-radius:10px;overflow:hidden;aspect-ratio:4/3;border:1px solid var(--line);background:var(--surface);max-width:100%}
+.gal img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .25s}
+.gal button:hover img{transform:scale(1.05)}
+.links{display:grid;gap:4px;font-size:13px}
+.links a{color:var(--accent);text-decoration:none}
+.links a:hover{text-decoration:underline}
+.gsteps{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.gsteps li{display:grid;grid-template-columns:22px 1fr;gap:10px;align-items:start;color:var(--muted)}
+.gsteps li .gi{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);margin-top:2px}
+.gsteps li.run{color:var(--fg)}
+.gsteps li.run .gi{border-color:var(--accent);border-right-color:transparent}
+@media (prefers-reduced-motion:no-preference){.gsteps li.run .gi{animation:rot .7s linear infinite}}
+.gsteps li.ok{color:var(--fg)}
+.gsteps li.ok .gi{border-color:var(--ok);background:var(--ok)}
+.gsteps li.err .gi{border-color:var(--bad);background:var(--bad)}
+.gsteps small{display:block;color:var(--muted)}
+#genDlg,#faqDlg{max-width:620px}
+#imgDlg{max-width:980px}
+.inp{font:inherit;width:100%;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);padding:8px 10px;resize:vertical}
+.inp:focus{outline:2px solid var(--accent);outline-offset:1px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;z-index:30;box-shadow:var(--shadow);display:flex;gap:8px;align-items:center}
+@media (prefers-reduced-motion:no-preference){.toast{animation:tin .3s cubic-bezier(.2,.8,.2,1)}@keyframes tin{from{transform:translate(-50%,16px)}}}
+</style>
+
+<header class="band gut">
+  <div class="in">
+    <div class="row sp" style="align-items:flex-end;gap:16px">
+      <div>
+        <div class="label" id="bandLabel">Customer Center · Reuniões · Call de CRM</div>
+        <h1 id="pageTitle">Calls de CRM</h1>
+        <div class="sub" id="pageSub">Terças 15h e quintas 16h · anfitrião Ian Tupinambá</div>
+        <div class="row report calls-only" style="margin-top:14px">
+          <label class="sr" for="period">Período do relatório</label>
+          <select id="period" class="sel">
+            <option value="this">Esta semana</option>
+            <option value="last">Semana passada</option>
+            <option value="4w">Últimas 4 semanas</option>
+            <option value="all">Desde o início</option>
+          </select>
+          <button type="button" id="slidesBtn" class="primary">Exportar em slides</button>
+          <button type="button" id="sumBtn" class="ghost">Resumo semanal</button>
+          <button type="button" id="dayBtn" class="ghost">Resumo da reunião do dia</button>
+        </div>
+      </div>
+      <div class="next calls-only">
+        <span class="label" id="nextLabel">Próxima call</span>
+        <div class="count" id="countdown"><div><b>–</b><span>dias</span></div><div><b>–</b><span>horas</span></div><div><b>–</b><span>min</span></div><div><b>–</b><span>seg</span></div></div>
+        <div class="row" style="justify-content:flex-end"><span class="live"><i></i><span id="updated">Conectando ao Customer…</span></span><button id="refresh" type="button" class="ghost small">Atualizar</button></div>
+      </div>
+    </div>
+    <div class="kpis calls-only" id="kpis">
+      <div class="kpi"><span class="label">Calls realizadas</span><div class="skel" style="width:60%;height:30px"></div></div>
+      <div class="kpi"><span class="label">Marcaram</span><div class="skel" style="width:50%;height:30px"></div></div>
+      <div class="kpi"><span class="label">Entraram</span><div class="skel" style="width:40%;height:30px"></div></div>
+      <div class="kpi"><span class="label">Não entraram</span><div class="skel" style="width:40%;height:30px"></div></div>
+      <div class="kpi"><span class="label">Gravação no Customer</span><div class="skel" style="width:50%;height:30px"></div></div>
+    </div>
+  </div>
+</header>
+
+<nav class="tabbar gut" aria-label="Seções do painel">
+  <div class="in tabrow">
+    <a href="#calls" class="tab" data-tab="calls">Calls de CRM</a>
+    <a href="#temas" class="tab" data-tab="temas">Temas do suporte</a>
+  </div>
+</nav>
+
+<main class="gut" id="viewCalls">
+  <div class="in">
+    <div id="pageBanner" hidden></div>
+
+    <div class="g3">
+      <section class="card rise">
+        <div class="row sp"><h2>Presença geral</h2><span class="chip info" id="ringTag">–</span></div>
+        <div class="ring" id="ring"><svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="80" fill="none" stroke="var(--sunk)" stroke-width="20"/></svg><div class="c"><b class="num">–</b><span class="muted">presença</span></div></div>
+        <div class="ringleg" id="ringLeg"></div>
+      </section>
+      <section class="card rise" style="animation-delay:.06s">
+        <div class="row sp"><h2>Do agendamento à call</h2><span class="label">funil</span></div>
+        <div class="funnel" id="funnel"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
+      </section>
+      <section class="card rise" style="animation-delay:.12s">
+        <div class="row sp"><h2>Terça × quinta</h2><span class="label">presença</span></div>
+        <div class="vs" id="vs"><div class="side"><div class="skel"></div></div><div class="side"><div class="skel"></div></div></div>
+        <div class="muted" id="vsNote" style="font-size:12.5px"></div>
+      </section>
+    </div>
+
+    <div class="g2">
+      <section class="card rise" style="animation-delay:.08s">
+        <div class="row sp"><h2>Presença por call</h2>
+          <div class="legend"><span><i style="background:var(--ok)"></i>Entrou</span><span><i style="background:var(--bad)"></i>Não entrou</span><span><i style="background:var(--idle)"></i>Sem informação</span></div></div>
+        <div class="chart" id="chart"><div class="skel" style="height:180px"></div></div>
+        <div class="muted" style="font-size:12px">Passe o mouse para ver os nomes. Clique numa barra para abrir a call.</div>
+      </section>
+      <section class="card rise" style="animation-delay:.14s">
+        <div class="row sp"><h2>Precisa de ação</h2><span class="chip bad" id="alertCount">–</span></div>
+        <div class="alerts" id="alerts"><div class="skel"></div><div class="skel"></div></div>
+      </section>
+    </div>
+
+    <div class="g2">
+      <section class="card rise">
+        <div class="row sp"><h2>Insights e próximas ações</h2><button id="aiBtn" type="button" class="primary">Gerar insights</button></div>
+        <div id="ai" class="ai muted">Clique em Gerar insights: a IA lê as calls, quem faltou, vendedor e canal de cada cliente, e devolve o que fazer nesta semana.</div>
+      </section>
+      <section class="card rise">
+        <h2>Quem falta mais</h2>
+        <div class="row" style="gap:4px"><div class="seg" role="group" aria-label="Agrupar por"><button type="button" id="bySellerBtn" aria-pressed="true">Por vendedor</button><button type="button" id="byChannelBtn" aria-pressed="false">Por canal</button></div></div>
+        <div class="bars" id="groupBars"></div>
+      </section>
+    </div>
+
+    <section class="card">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Período"><button type="button" data-view="past" aria-pressed="true">Já aconteceram</button><button type="button" data-view="next" aria-pressed="false">Próximas</button></div>
+        <div class="row" id="filters">
+          <div class="seg" role="group" aria-label="Filtrar participantes">
+            <button type="button" data-f="all" aria-pressed="true">Todos</button><button type="button" data-f="in" aria-pressed="false">Entraram</button><button type="button" data-f="out" aria-pressed="false">Faltaram</button><button type="button" data-f="unk" aria-pressed="false">Sem info</button>
+          </div>
+          <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar loja ou nome" aria-label="Buscar loja ou nome"></label>
+        </div>
+      </div>
+      <div id="pastList" style="display:grid;gap:12px"><div class="skel" style="height:64px"></div><div class="skel" style="height:64px"></div></div>
+      <div id="nextList" class="timeline" hidden></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="confirmDlg">
+  <div class="dl">
+    <h2 id="dlgTitle">Confirmar no Customer</h2>
+    <div class="muted" id="dlgIntro"></div>
+    <ul id="dlgList"></ul>
+    <div id="dlgErr" class="banner bad" hidden></div>
+    <div class="row" style="justify-content:flex-end">
+      <button type="button" id="dlgCancel">Cancelar</button>
+      <button type="button" id="dlgOk" class="primary">Confirmar</button>
+    </div>
+  </div>
+</dialog>
+<dialog id="sumDlg">
+  <div class="dl">
+    <div class="row sp"><h2 id="sumTitle">Resumo semanal</h2><span class="chip info" id="sumPeriod"></span></div>
+    <div class="muted">Pronto para colar no WhatsApp, Slack ou e-mail. Você pode editar o texto antes de copiar.</div>
+    <textarea id="sumText" aria-label="Texto do resumo"></textarea>
+    <div class="row sp">
+      <button type="button" id="sumAi">Reescrever com IA</button>
+      <div class="row"><button type="button" id="sumClose">Fechar</button><button type="button" id="sumCopy" class="primary">Copiar resumo</button></div>
+    </div>
+  </div>
+</dialog>
+<main class="gut" id="viewTemas" hidden>
+  <div class="in">
+    <section class="card">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="Período">
+          <button type="button" data-tm="dia" aria-pressed="true">Ranking do dia</button>
+          <button type="button" data-tm="semana" aria-pressed="false">Ranking da semana</button>
+        </div>
+        <div class="row">
+          <label class="sr" for="tDay">Dia</label><input type="date" id="tDay" class="sel2">
+          <label class="sr" for="tWeek">Semana</label><select id="tWeek" class="sel2" hidden></select>
+          <div class="seg" role="group" aria-label="Setor">
+            <button type="button" data-ts="all" aria-pressed="true">Todos</button><button type="button" data-ts="mp" aria-pressed="false">Sistema Mercado Phone</button><button type="button" data-ts="crm" aria-pressed="false">CRM Phone</button>
+          </div>
+        </div>
+      </div>
+      <div class="muted" style="font-size:12.5px">Filas Suporte MP - Humano, Suporte CRM - Humano e Suporte · os temas saem das mensagens lidas no CRM Phone: o que o cliente escreveu, o resumo da Luna e a resposta do time</div>
+    </section>
+
+    <div id="tBanner" hidden></div>
+
+    <section class="tkpis" id="tKpis" aria-label="Resumo do período"></section>
+
+    <div class="g2">
+      <section class="card">
+        <div class="row sp"><div><h2 id="tRankTitle">Temas mais conversados</h2><div class="muted" id="tRankSub" style="font-size:12.5px"></div></div><div class="row" id="tRankActs"></div></div>
+        <div id="tRank"><div class="skel" style="height:220px"></div></div>
+      </section>
+      <section class="card">
+        <h2>Por módulo do sistema</h2><div class="muted" style="font-size:12px;margin-top:-6px">Classificação do Customer, para comparar</div>
+        <div class="bars" id="tMods"><div class="skel"></div><div class="skel"></div></div>
+        <div class="label" style="margin-top:4px">Sinais no período</div>
+        <div class="row" id="tFlags"></div>
+      </section>
+    </div>
+
+    <section class="card" id="tFaqCard" hidden>
+      <div class="row sp">
+        <div><h2>As 10 perguntas da semana</h2><div class="muted" style="font-size:12.5px">Como o time resolveu, com vídeo ou guia do MP Academy, prints e conversas reais. Revise antes de enviar.</div></div>
+        <div class="row" id="tFaqActs"></div>
+      </div>
+      <div id="tFaq" class="faqs"></div>
+    </section>
+  </div>
+</main>
+
+<dialog id="genDlg">
+  <div class="dl">
+    <h2 id="genTitle">Gerando ranking</h2>
+    <ol class="gsteps" id="genSteps"></ol>
+    <div id="genErr" class="banner bad" hidden></div>
+    <div class="row" style="justify-content:flex-end"><button type="button" id="genClose">Fechar</button></div>
+  </div>
+</dialog>
+<dialog id="faqDlg">
+  <div class="dl">
+    <h2>Editar resposta</h2>
+    <label class="label" for="fqQ">Pergunta</label><input id="fqQ" class="inp">
+    <label class="label" for="fqR">Resposta curta</label><textarea id="fqR" class="inp" rows="3"></textarea>
+    <label class="label" for="fqP">Passo a passo (um por linha)</label><textarea id="fqP" class="inp" rows="8"></textarea>
+    <label class="label" for="fqD">Dica</label><input id="fqD" class="inp">
+    <div class="row" style="justify-content:flex-end"><button type="button" id="fqCancel">Cancelar</button><button type="button" id="fqSave" class="primary">Salvar</button></div>
+  </div>
+</dialog>
+<dialog id="imgDlg" aria-label="Print ampliado"><div class="dl"><img id="imgBig" alt="" style="width:100%;border-radius:8px"><div class="row" style="justify-content:flex-end"><button type="button" id="imgClose">Fechar</button></div></div></dialog>
+<input type="file" id="printInput" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+
+<dialog id="dayDlg">
+  <div class="dl">
+    <div class="row sp"><h2>Resumo da reunião</h2>
+      <div class="row"><label class="sr" for="daySel">Escolher call</label><select id="daySel" class="sel2"></select><button type="button" id="dayRefresh" class="small">Atualizar</button></div></div>
+    <div class="muted" id="dayNote"></div>
+    <textarea id="dayText" aria-label="Texto do resumo da reunião"></textarea>
+    <div class="row sp">
+      <button type="button" id="dayAi">Reescrever com IA</button>
+      <div class="row"><button type="button" id="dayClose">Fechar</button><button type="button" id="dayCopy" class="primary">Copiar resumo</button></div>
+    </div>
+  </div>
+</dialog>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(() => {
+const CC = "CC", DRIVE = "Google Drive";
+const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const state = { sessions: [], parts: {}, drive: [], notes: {}, errors: {}, updatedAt: null };
+const ui = { view:"past", f:"all", q:"", group:"seller", open:new Set(), firstRender:true };
+let mcp = null, sample = null;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const WD = ["dom","seg","ter","qua","qui","sex","sáb"], MO = ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"];
+
+function parsePayload(r){
+  let p = r && r.payload;
+  if (typeof p === "string") {
+    const t = p.split("\n\n[Instructions")[0].trim();
+    try { p = JSON.parse(t); } catch { const a=t.indexOf("{"), b=t.lastIndexOf("}"); try { p = JSON.parse(t.slice(a,b+1)); } catch { p = null; } }
+  }
+  return p;
+}
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>t.hidden=true,3600); }
+function errText(e){
+  const c = e && e.code, s = (e && e.server) || "conector";
+  if (c==="needs_reauth") return `Reconecte o ${s} em claude.ai → Configurações → Conectores.`;
+  if (c==="server_not_connected"||c==="selection_required") return `Conecte o ${s} em claude.ai → Configurações → Conectores para ver esta parte.`;
+  if (c==="not_in_manifest"||c==="approval_required") return `O acesso ao ${s} não foi liberado para esta página. Recarregue e permita quando for pedido.`;
+  if (c==="blocked_by_policy") return `A sua organização bloqueia esse acesso ao ${s}.`;
+  if (c==="tool_error") return "O Customer recusou: " + String(e.message||"").slice(0,240);
+  return `Não foi possível falar com o ${s} agora. Tente Atualizar em instantes.`;
+}
+async function call(server, tool, input){ return parsePayload(await mcp.callTool(server, tool, input, {cache:false})); }
+
+/* ---------- data ---------- */
+async function load(){
+  $("#refresh").disabled = true; $("#refresh").innerHTML = `<span class="spin"></span> Atualizando`; $("#updated").textContent = "Buscando no Customer…";
+  state.errors = {};
+  try {
+    const p = await call(CC, "welcome_list_sessions", {type:"crm", all_pages:true, limit:100});
+    state.sessions = (p && p.data || []).filter(s => s.session_status !== "canceled")
+      .sort((a,b)=> (a.session_date+a.session_time).localeCompare(b.session_date+b.session_time));
+  } catch(e){ state.errors.cc = e; }
+  await Promise.all(state.sessions.map(async s => {
+    try { const p = await call(CC, "welcome_list_session_participants", {id:s.id}); state.parts[s.id] = (p && p.data) || []; }
+    catch(e){ state.parts[s.id] = state.parts[s.id] || []; state.errors.parts = e; }
+  }));
+  const past = state.sessions.filter(isPast);
+  if (past.length){
+    $("#updated").textContent = "Lendo gravações no Drive…";
+    try {
+      const p = await call(DRIVE, "search_files", {query:`title contains 'CRM' and createdTime > '${past[0].session_date}T00:00:00Z'`, pageSize:50, excludeContentSnippets:true});
+      state.drive = (p && p.files) || [];
+    } catch(e){ state.errors.drive = e; }
+    await Promise.all(past.map(async s => {
+      const m = match(s);
+      if (m.notes && !state.notes[m.notes.id]){
+        try { const p = await call(DRIVE, "read_file_content", {fileId:m.notes.id}); state.notes[m.notes.id] = parseNotes(p && p.fileContent || ""); }
+        catch(e){ state.errors.drive = e; }
+      }
+    }));
+  }
+  state.updatedAt = new Date();
+  $("#refresh").disabled = false; $("#refresh").textContent = "Atualizar";
+  render();
+}
+function sessionStart(s){ return new Date(`${s.session_date}T${s.session_time.slice(0,5)}:00-03:00`); }
+function isPast(s){ return sessionStart(s).getTime() + (s.duration_minutes||60)*60000 < Date.now(); }
+function fileTime(f){ const m = f.title.match(/(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})/); return m ? new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:00-03:00`) : null; }
+function match(s){
+  const st = sessionStart(s).getTime(); let rec=null, notes=null;
+  for (const f of state.drive){
+    const t = fileTime(f); if (!t || Math.abs(t.getTime()-st) > 75*60000) continue;
+    if (/^video\//.test(f.mimeType) && /recording/i.test(f.title)) rec = rec || f;
+    if (/document/.test(f.mimeType) && /gemini/i.test(f.title)) notes = notes || f;
+  }
+  return {rec, notes};
+}
+function parseNotes(txt){
+  const sec = (a,b) => { const i=txt.indexOf(a); if(i<0) return ""; const j=b?txt.indexOf(b,i+a.length):-1; return txt.slice(i+a.length, j<0?undefined:j); };
+  const clean = s => s.replace(/\*\*/g,"").replace(/\\\[/g,"[").replace(/\\\]/g,"]").replace(/\s+\n/g,"\n").trim();
+  const resumo = clean(sec("### **Resumo**","### **Próximas etapas**"));
+  const steps = clean(sec("### **Próximas etapas**","### **Detalhes**")).split("\n").map(l=>l.replace(/^\s*-\s*/,"").trim()).filter(l=>l && !/Não foram encontradas/i.test(l));
+  const empty = /não foi gerado|não havia conversas/i.test(resumo);
+  const rec = (txt.match(/\[Gravação\]\((https:[^)]+)\)/)||[])[1] || null;
+  const full = empty ? [] : resumo.split("\n").map(x=>x.trim()).filter(Boolean);
+  return {resumo: full[0] || "", full, steps, empty, text: norm(txt), rec};
+}
+const STOP = new Set("ltda me eireli comercio comercial servicos solucoes tecnologicas tecnologia store imports import celulares celular phones phone cell tech assistencia suporte tecnico eletronicos acessorios loja shop financeiro contato atendimento gmail hotmail outlook yahoo mercado mercadophone".split(" "));
+function tokens(p){ return norm([p.name,(p.email||"").split("@")[0],(p.recording_email||"").split("@")[0]].join(" ")).split(/[^a-z]+/).filter(w=>w.length>=4 && !STOP.has(w)); }
+function pstatus(s, p){
+  const a = p.attendance_status;
+  if (a==="attended") return {k:"in", src:"cc"};
+  if (a==="no_show") return {k:"out", src:"cc"};
+  if (a==="canceled"||a==="rescheduled") return {k:"skip", src:"cc"};
+  if (!isPast(s)) return {k:"future", src:null};
+  const m = match(s), n = m.notes && state.notes[m.notes.id];
+  if (n){
+    if (n.empty) return {k:"out", src:"gemini", why:"Gemini não registrou conversa nessa call"};
+    const hit = tokens(p).find(w => n.text.includes(w));
+    return hit ? {k:"in", src:"gemini", why:`“${hit}” aparece nas anotações`} : {k:"out", src:"gemini", why:"não aparece nas anotações"};
+  }
+  return {k:"unk", src:null};
+}
+const gotReminder = p => !!(p.confirmation_sent_at||p.reminder_1h_sent_at||p.reminder_10m_sent_at||p.confirmation_email_sent_at||p.reminder_1h_email_sent_at||p.reminder_10m_email_sent_at);
+function chanLabel(c){ return ({site:"Site",whatsapp_direto:"WhatsApp direto",cliente_ativo:"Cliente ativo",organico:"Orgânico"})[c] || (c ? c.replace(/_/g," ") : "Sem canal"); }
+const pct = (a,b) => b ? Math.round(a*100/b) : 0;
+const fmtDate = s => { const d=sessionStart(s); return `${WD[d.getDay()]} ${s.session_date.slice(8,10)}/${s.session_date.slice(5,7)} · ${s.session_time.slice(0,5)}`; };
+const initials = n => { const w = String(n||"?").replace(/^[\d.\s]+/,"").split(/\s+/).filter(x=>/[A-Za-zÀ-ú]/.test(x)); return ((w[0]||"?")[0] + ((w[1]||"")[0]||"")).toUpperCase(); };
+function hue(str){ let h=0; for (const c of String(str)) h = (h*31 + c.charCodeAt(0)) % 360; return h; }
+const avStyle = n => `background:hsl(${hue(n)} 45% 42%)`;
+
+function stats(list){
+  const past = list || state.sessions.filter(isPast);
+  const S = {past, ins:0, inn:0, out:0, unk:0, rem:0, recSaved:0, recFound:0, groups:{seller:{},channel:{}}, wd:{2:{in:0,t:0,n:0},4:{in:0,t:0,n:0}}, perCall:[]};
+  for (const s of past){
+    const m = match(s); if (s.recording_link) S.recSaved++; if (s.recording_link || m.rec || (m.notes && state.notes[m.notes.id]?.rec)) S.recFound++;
+    const d = sessionStart(s).getDay(); const w = S.wd[d]; if (w) w.n++;
+    const c = {in:0,out:0,unk:0};
+    for (const p of state.parts[s.id]||[]){
+      const st = pstatus(s,p); if (st.k==="skip") continue; S.ins++; if (gotReminder(p)) S.rem++;
+      const k = st.k==="in"?"in":st.k==="out"?"out":"unk"; S[k==="in"?"inn":k]++; c[k]++;
+      if (w){ w.t++; if (k==="in") w.in++; }
+      for (const [g,key] of [["seller",p.lead_seller_name||"Sem vendedor"],["channel",chanLabel(p.lead_acquisition_channel)]]){ const o=S.groups[g]; o[key]=o[key]||{in:0,out:0,unk:0}; o[key][k]++; }
+    }
+    S.perCall.push(c);
+  }
+  return S;
+}
+
+/* ---------- effects ---------- */
+function countUp(el, to, suffix=""){
+  if (RM || !ui.firstRender){ el.textContent = to + suffix; return; }
+  const t0 = performance.now(), dur = 900;
+  const step = t => { const k = Math.min(1,(t-t0)/dur), e = 1-Math.pow(1-k,3); el.textContent = Math.round(to*e) + suffix; if (k<1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function spark(vals, color){
+  if (vals.length < 2) return "";
+  const max = Math.max(1,...vals), W=64, H=24;
+  const pts = vals.map((v,i)=>[i*(W/(vals.length-1)), H-2-(v/max)*(H-4)]);
+  const d = pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const last = pts[pts.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true"><path d="${d} L${W} ${H} L0 ${H} Z" fill="${color}" opacity=".15"/><path d="${d}" fill="none" stroke="${color}" stroke-width="1.8" stroke-linejoin="round"/><circle cx="${last[0]}" cy="${last[1]}" r="2.6" fill="${color}"/></svg>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const ban = $("#pageBanner");
+  if (state.errors.cc){ ban.hidden=false; ban.className="banner bad"; ban.textContent = errText({...state.errors.cc, server:"Customer (CC)"}); }
+  else if (state.errors.drive){ ban.hidden=false; ban.className="banner"; ban.textContent = "Gravações e anotações: " + errText({...state.errors.drive, server:"Google Drive"}); }
+  else ban.hidden = true;
+  $("#updated").textContent = state.updatedAt ? "Ao vivo · atualizado às " + state.updatedAt.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}) : "";
+  const S = stats();
+  renderKpis(S); renderRing(S); renderFunnel(S); renderVs(S); renderChart(S); renderAlerts(S); renderGroups(S); renderList();
+  ui.firstRender = false;
+}
+function renderKpis(S){
+  const pc = S.perCall;
+  const items = [
+    ["Calls realizadas", S.past.length, "", `${state.sessions.length - S.past.length} agendadas pela frente`, "", pc.map(()=>1).map((_,i)=>i+1), "#8fb6f7"],
+    ["Marcaram", S.ins, "", "inscritos nas calls que já passaram", "", pc.map(c=>c.in+c.out+c.unk), "#8fb6f7"],
+    ["Entraram", S.inn, "", `${pct(S.inn,S.ins)}% de quem marcou`, "ok", pc.map(c=>c.in), "#5fd39a"],
+    ["Não entraram", S.out, "", S.unk ? `${S.unk} ainda sem informação` : "faltas", "bad", pc.map(c=>c.out), "#ff8a7e"],
+    ["Gravação no Customer", S.recSaved, `/${S.past.length}`, S.recFound > S.recSaved ? `${S.recFound - S.recSaved} pronta(s) no Drive para salvar` : "em dia", "", [], ""],
+  ];
+  $("#kpis").innerHTML = items.map(([l,v,suf,d,c,sp,col],i) => `<div class="kpi ${c} rise" style="animation-delay:${i*.05}s"><span class="label">${l}</span><span class="v" data-v="${v}" data-s="${suf}">${v}${suf}</span><span class="d">${esc(d)}</span>${sp.length?spark(sp,col):""}</div>`).join("");
+  document.querySelectorAll(".kpi .v").forEach(el => countUp(el, +el.dataset.v, el.dataset.s));
+}
+function renderRing(S){
+  const dec = S.inn + S.out, p = pct(S.inn, dec), r = 80, C = 2*Math.PI*r;
+  const inL = dec ? C*S.inn/dec : 0, outL = dec ? C*S.out/dec : 0;
+  $("#ring").innerHTML = `<svg viewBox="0 0 200 200" role="img" aria-label="${p}% de presença">
+    <circle cx="100" cy="100" r="${r}" fill="none" stroke="var(--sunk)" stroke-width="20"/>
+    <circle class="arc" cx="100" cy="100" r="${r}" fill="none" stroke="var(--bad)" stroke-width="20" stroke-dasharray="${outL} ${C}" stroke-dashoffset="${-inL}" transform="rotate(-90 100 100)" stroke-linecap="butt"/>
+    <circle class="arc" cx="100" cy="100" r="${r}" fill="none" stroke="var(--ok)" stroke-width="20" stroke-dasharray="${RM||!ui.firstRender?inL:0} ${C}" data-to="${inL}" transform="rotate(-90 100 100)" stroke-linecap="round" style="transition:stroke-dasharray 1.2s cubic-bezier(.2,.8,.2,1)"/>
+  </svg><div class="c"><b class="num" id="ringPct">${p}%</b><span class="muted">presença</span></div>`;
+  const g = $("#ring circle[data-to]"); requestAnimationFrame(()=>requestAnimationFrame(()=> g.setAttribute("stroke-dasharray", `${g.dataset.to} ${C}`)));
+  countUp($("#ringPct"), p, "%");
+  $("#ringTag").textContent = dec ? `${dec} com status` : "sem status";
+  $("#ringLeg").innerHTML = `<div><b style="color:var(--ok)">${S.inn}</b>entraram</div><div><b style="color:var(--bad)">${S.out}</b>faltaram</div><div><b style="color:var(--idle)">${S.unk}</b>sem info</div>`;
+}
+function renderFunnel(S){
+  const steps = [["Marcaram a call", S.ins, "var(--accent)"], ["Receberam algum lembrete", S.rem, "#7a6be0"], ["Entraram na call", S.inn, "var(--ok)"]];
+  const max = Math.max(1, S.ins);
+  $("#funnel").innerHTML = steps.map(([l,v,c],i) => {
+    const prev = i ? steps[i-1][1] : null, lost = prev!=null ? prev - v : 0;
+    return `<div class="fstep"><div class="top"><span>${l}</span>${i&&lost>0?`<span class="drop">−${lost} (${pct(lost,prev)}%)</span>`:""}</div>
+      <div class="fbar"><span style="width:${RM||!ui.firstRender?Math.max(8,v/max*100):0}%;background:${c}" data-w="${Math.max(8,v/max*100)}">${v}</span></div></div>`; }).join("")
+    + `<div class="muted" style="font-size:12.5px">${S.ins - S.rem} de ${S.ins} não receberam nenhum lembrete antes da call.</div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll("#funnel .fbar span").forEach(s=>s.style.width=s.dataset.w+"%")));
+}
+function renderVs(S){
+  const t = S.wd[2], q = S.wd[4], pt = pct(t.in,t.t), pq = pct(q.in,q.t);
+  const side = (lab, w, p, other) => `<div class="side">${w.t && p>other?`<span class="chip ok win">melhor</span>`:""}<span class="label">${lab}</span><b class="num">${p}%</b><div class="mini"><span style="width:${RM||!ui.firstRender?p:0}%" data-w="${p}"></span></div><span class="meta">${w.in} de ${w.t} entraram · ${w.n} call(s)</span></div>`;
+  $("#vs").innerHTML = side("Terça 15h", t, pt, pq) + side("Quinta 16h", q, pq, pt);
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll("#vs .mini span").forEach(s=>s.style.width=s.dataset.w+"%")));
+  $("#vsNote").textContent = (t.t+q.t) < 8 ? "Ainda são poucas calls para comparar com segurança. A diferença fica confiável depois de umas 4 semanas." : "";
+}
+function renderChart(S){
+  const ss = S.past.slice(-12);
+  if (!ss.length){ $("#chart").innerHTML = `<div class="empty">Nenhuma call realizada ainda</div>`; return; }
+  const rows = ss.map(s => { const c={in:[],out:[],unk:[]}; for (const p of state.parts[s.id]||[]){ const k=pstatus(s,p).k; if(k==="in")c.in.push(p.name); else if(k==="out")c.out.push(p.name); else if(k!=="skip")c.unk.push(p.name); } return {s,c,t:c.in.length+c.out.length+c.unk.length}; });
+  const max = Math.max(4,...rows.map(r=>r.t)), W=640, H=230, L=30, B=42, T=16, step=(W-L-8)/rows.length, bw=Math.min(54, step*.58);
+  const y = v => T + (H-T-B)*(1-v/max);
+  let g = "";
+  const tick = Math.max(1, Math.ceil(max/4));
+  for (let v=0; v<=max; v+=tick) g += `<line x1="${L}" x2="${W-4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-dasharray="${v?"3 4":""}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="var(--muted)" font-family="JetBrains Mono,monospace">${v}</text>`;
+  rows.forEach((r,i) => {
+    const x = L + step*i + (step-bw)/2; let acc = 0, segs = "";
+    for (const [k,col] of [["in","var(--ok)"],["out","var(--bad)"],["unk","var(--idle)"]]){ const v=r.c[k].length; if(!v) continue; segs += `<rect class="seg" x="${x}" y="${y(acc+v)}" width="${bw}" height="${Math.max(0,y(acc)-y(acc+v)-(acc?1:0))}" fill="${col}" rx="3"/>`; acc += v; }
+    const d = sessionStart(r.s);
+    g += `<g class="bar-g" data-sid="${r.s.id}" data-i="${i}" tabindex="0" role="button" aria-label="${fmtDate(r.s)}: ${r.c.in.length} de ${r.t} entraram">
+      <rect class="hit" x="${L+step*i+2}" y="${T-6}" width="${step-4}" height="${H-T-B+12}" rx="8"/>
+      <g class="grow" style="animation-delay:${i*.07}s">${segs}</g>
+      <text x="${x+bw/2}" y="${y(r.t)-7}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg)" font-family="JetBrains Mono,monospace">${r.t?r.c.in.length+"/"+r.t:"0"}</text>
+      <text x="${x+bw/2}" y="${H-B+17}" text-anchor="middle" font-size="11.5" font-weight="600" fill="var(--fg)">${r.s.session_date.slice(8,10)}/${r.s.session_date.slice(5,7)}</text>
+      <text x="${x+bw/2}" y="${H-B+31}" text-anchor="middle" font-size="10.5" fill="var(--muted)">${WD[d.getDay()]} ${r.s.session_time.slice(0,2)}h</text></g>`;
+  });
+  $("#chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Entraram e não entraram por call">${g}</svg><div class="tip" hidden></div>`;
+  const tip = $("#chart .tip"), box = $("#chart");
+  box.querySelectorAll(".bar-g").forEach(el => {
+    const r = rows[+el.dataset.i];
+    const show = ev => { const b = box.getBoundingClientRect(), e = el.getBoundingClientRect();
+      const list = (k,lab,col) => r.c[k].length ? `<div><span style="color:${col}">●</span> ${lab}: ${r.c[k].map(n=>esc(n.length>26?n.slice(0,24)+"…":n)).join(", ")}</div>` : "";
+      tip.innerHTML = `<b>${fmtDate(r.s)}</b>${list("in","Entraram","var(--ok)")}${list("out","Faltaram","var(--bad)")}${list("unk","Sem info","var(--idle)")}${!r.t?"<div>Ninguém marcou</div>":""}`;
+      tip.hidden = false; const x = e.left - b.left + e.width/2; tip.style.left = Math.min(Math.max(x, 120), b.width-120) + "px"; tip.style.top = (e.top - b.top + 8) + "px"; };
+    el.addEventListener("mouseenter", show); el.addEventListener("focus", show);
+    el.addEventListener("mouseleave", ()=>tip.hidden=true); el.addEventListener("blur", ()=>tip.hidden=true);
+    const go = () => focusSession(el.dataset.sid);
+    el.addEventListener("click", go); el.addEventListener("keydown", e => { if (e.key==="Enter"||e.key===" "){ e.preventDefault(); go(); } });
+  });
+}
+function focusSession(id){
+  setView("past"); ui.open.add(id); renderList();
+  const el = document.querySelector(`.sess[data-sid="${id}"]`); if (!el) return;
+  el.scrollIntoView({behavior: RM ? "auto" : "smooth", block:"start"});
+  el.classList.add("flash"); setTimeout(()=>el.classList.remove("flash"), 1600);
+}
+const ddmm = s => s.session_date.slice(8,10)+"/"+s.session_date.slice(5,7);
+function alertsData(S){
+  const a = [];
+  const noMark = S.past.filter(s => (state.parts[s.id]||[]).some(p => !["attended","no_show","canceled","rescheduled"].includes(p.attendance_status)));
+  if (noMark.length) a.push(["bad","!",`<b>${noMark.length} call(s) sem presença marcada no Customer.</b> O relatório oficial mostra 0% de presença até isso ser feito.`, noMark[0].id, "Abrir call", "", `${noMark.length} call(s) sem presença marcada no Customer (o relatório oficial fica zerado até marcar).`]);
+  const toSave = S.past.filter(s => !s.recording_link && match(s).rec);
+  if (toSave.length) a.push(["warn","▶",`<b>${toSave.length} gravação(ões) no Drive fora do Customer.</b> Salve com um clique na call.`, toSave[0].id, "Ir para a gravação", "", `${toSave.length} gravação(ões) no Drive ainda não salvas no Customer.`]);
+  const noRec = S.past.filter(s => !s.recording_link && !match(s).rec);
+  if (noRec.length) a.push(["warn","?",`<b>${noRec.length} call(s) sem gravação</b> (${noRec.map(ddmm).join(", ")}). Confira se a gravação foi ligada no Meet.`, noRec[0].id, "Ver call", "", `${noRec.length} call(s) sem gravação (${noRec.map(ddmm).join(", ")}).`]);
+  const ps = S.past.flatMap(s => state.parts[s.id]||[]);
+  const waFail = ps.filter(p => /pending_template_config/.test(p.last_whatsapp_error||"")).length, noEmail = ps.filter(p=>!p.email).length;
+  if (waFail) a.push(["bad","✆",`<b>WhatsApp de lembrete não saiu para ${waFail} de ${ps.length} inscritos:</b> o template HSM não está aprovado no Customer. ${noEmail} não têm e-mail e ficaram sem lembrete nenhum.`, null, "", "", `Lembrete por WhatsApp não saiu para ${waFail} de ${ps.length} inscritos (template HSM não aprovado); ${noEmail} sem e-mail ficaram sem nenhum lembrete.`]);
+  const outs = S.past.flatMap(s => (state.parts[s.id]||[]).filter(p => pstatus(s,p).k==="out" && !p.noshow_followup_sent_at));
+  if (outs.length) a.push(["warn","↺",`<b>${outs.length} cliente(s) faltaram e ainda não receberam contato.</b> Chame no WhatsApp e ofereça a próxima call.`, null, "Ver quem faltou", "out", `${outs.length} cliente(s) faltaram e ainda não receberam contato para reagendar.`]);
+  return a;
+}
+function renderAlerts(S){
+  const a = alertsData(S);
+  if (!a.length) a.push(["ok","✓","Tudo em dia: presença marcada e gravações salvas."]);
+  $("#alertCount").textContent = a.filter(x=>x[0]!=="ok").length + " pendência(s)";
+  $("#alerts").innerHTML = a.map(([c,ic,t,sid,lab,f],i) => `<div class="alert ${c} rise" style="animation-delay:${i*.05}s"><span class="ic">${ic}</span><div>${t}${lab?`<div class="row"><button type="button" class="small" data-go="${sid||""}" data-filter="${f||""}">${lab} →</button></div>`:""}</div></div>`).join("");
+}
+function renderGroups(S){
+  const obj = S.groups[ui.group];
+  const rows = Object.entries(obj).sort((a,b)=> (b[1].out/(b[1].in+b[1].out+b[1].unk||1)) - (a[1].out/(a[1].in+a[1].out+a[1].unk||1)) || (b[1].out-a[1].out));
+  if (!rows.length){ $("#groupBars").innerHTML = `<div class="muted">Sem dados ainda</div>`; return; }
+  const max = Math.max(...rows.map(([,v])=>v.in+v.out+v.unk));
+  $("#groupBars").innerHTML = rows.map(([k,v]) => { const t=v.in+v.out+v.unk, w=x=>(x/max*100);
+    return `<div class="hb" title="${esc(k)}: ${v.in} entraram, ${v.out} faltaram, ${v.unk} sem info"><span>${esc(k)}</span><span class="track"><span style="width:0%;background:var(--ok)" data-w="${w(v.in)}"></span><span style="width:0%;background:var(--bad)" data-w="${w(v.out)}"></span><span style="width:0%;background:var(--idle)" data-w="${w(v.unk)}"></span></span><span class="num muted">${pct(v.out,t)}% falta</span></div>`; }).join("");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll("#groupBars .track span").forEach(s=>s.style.width=s.dataset.w+"%")));
+}
+const waLink = n => { const d=String(n||"").replace(/\D/g,""); return d ? "https://wa.me/" + (d.startsWith("55")?d:"55"+d) : ""; };
+function personMatches(p){ const q = norm(ui.q).trim(); return !q || norm([p.name,p.linked_unit_store_id,p.store_code_or_name,p.email].join(" ")).includes(q); }
+function renderList(){
+  const S = { past: state.sessions.filter(isPast) };
+  const list = S.past.slice().reverse();
+  if (!list.length){ $("#pastList").innerHTML = `<div class="empty">Nenhuma call de CRM aconteceu ainda.</div>`; }
+  else {
+    const html = list.map(s => {
+      const parts = state.parts[s.id]||[], m = match(s), n = m.notes && state.notes[m.notes.id];
+      const recUrl = s.recording_link || (m.rec && m.rec.viewUrl.replace(/\?usp=drivesdk$/,"")) || (n && n.rec);
+      const withSt = parts.map(p => [p, pstatus(s,p)]);
+      const shown = withSt.filter(([p,st]) => personMatches(p) && (ui.f==="all" || (ui.f==="unk" ? !["in","out"].includes(st.k) : st.k===ui.f)));
+      if ((ui.f!=="all" || ui.q) && !shown.length) return "";
+      const c = {in:0,out:0,unk:0}; withSt.forEach(([,st]) => { if(st.k==="in")c.in++; else if(st.k==="out")c.out++; else if(st.k!=="skip")c.unk++; });
+      const tot = c.in+c.out+c.unk, pend = withSt.filter(([,st])=>st.src==="gemini");
+      const d = sessionStart(s);
+      const recChip = s.recording_link ? `<span class="chip ok">Gravação salva</span>` : recUrl ? `<span class="chip warn">Gravação só no Drive</span>` : `<span class="chip">Sem gravação</span>`;
+      const open = ui.open.has(s.id) || (ui.f!=="all" || ui.q);
+      const people = shown.length ? shown.map(([p,st]) => {
+        const chip = st.k==="in" ? `<span class="chip ok">Entrou${st.src==="gemini"?" · sugerido":""}</span>` : st.k==="out" ? `<span class="chip bad">Não entrou${st.src==="gemini"?" · sugerido":""}</span>` : st.k==="skip" ? `<span class="chip">${p.attendance_status==="canceled"?"Cancelou":"Remarcou"}</span>` : `<span class="chip">Sem informação</span>`;
+        const wa = waLink(p.whatsapp), a = p.attendance_status;
+        return `<div class="person">
+          <span class="av ${st.k==="in"?"in":st.k==="out"?"out":""}" style="${avStyle(p.name)}">${esc(initials(p.name))}</span>
+          <div style="min-width:0"><div class="who" title="${esc(p.name)}">${esc(p.name)}</div>
+            <div class="meta">Loja ${esc(p.linked_unit_store_id||p.store_code_or_name||"–")} · ${esc(p.whatsapp||"sem WhatsApp")}${p.email?"":" · sem e-mail"}${p.lead_seller_name?" · vend. "+esc(p.lead_seller_name):""}</div>
+            <div class="row" style="gap:6px;margin-top:3px">${chip}${st.why?`<span class="meta">${esc(st.why)}</span>`:""}</div>
+            ${p.meeting_reason?`<div class="meta" style="margin-top:3px">“${esc(p.meeting_reason)}”</div>`:""}</div>
+          <div class="pacts">
+            <span class="tog" role="group" aria-label="Presença"><button type="button" class="${a==="attended"?"on-in":""}" data-act="mark" data-sid="${s.id}" data-pid="${p.id}" data-v="attended" ${a==="attended"?"disabled":""}>Entrou</button><button type="button" class="${a==="no_show"?"on-out":""}" data-act="mark" data-sid="${s.id}" data-pid="${p.id}" data-v="no_show" ${a==="no_show"?"disabled":""}>Faltou</button></span>
+            ${st.k==="out" && wa ? `<a class="btn small" href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:""}
+            ${a==="no_show" ? `<button type="button" class="small" data-act="followup" data-pid="${p.id}" data-name="${esc(p.name)}">${p.noshow_followup_sent_at?"Reenviar follow-up":"Follow-up"}</button>`:""}
+          </div></div>`; }).join("") : `<div class="muted">Ninguém marcou esta call.</div>`;
+      return `<details class="sess rise" data-sid="${s.id}" ${open?"open":""}>
+        <summary>
+          <span class="date"><b>${s.session_date.slice(8,10)}</b><span>${MO[+s.session_date.slice(5,7)-1]}</span></span>
+          <div class="sumline"><span class="t">${WD[d.getDay()]} · ${s.session_time.slice(0,5)} · ${parts.length} marcaram</span>
+            <div class="stack" aria-label="${c.in} entraram, ${c.out} não entraram">${tot?`<span style="width:${c.in/tot*100}%;background:var(--ok)"></span><span style="width:${c.out/tot*100}%;background:var(--bad)"></span><span style="width:${c.unk/tot*100}%;background:var(--idle)"></span>`:""}</div>
+            <div class="row" style="gap:6px"><span class="chip ok">${c.in} entraram</span><span class="chip bad">${c.out} faltaram</span>${recChip}</div></div>
+          <div class="row acts">
+            ${pend.length?`<button type="button" class="small primary" data-act="apply" data-sid="${s.id}">Aplicar presença (${pend.length})</button>`:""}
+            ${!s.recording_link && recUrl ? `<button type="button" class="small" data-act="rec" data-sid="${s.id}" data-url="${esc(recUrl)}">Salvar gravação</button>`:""}
+            <svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+          </div>
+        </summary>
+        <div class="sbody">
+          <div class="people">${people}</div>
+          <div class="notes">
+            ${recUrl?`<a class="player" href="${esc(recUrl)}" target="_blank" rel="noopener"><span class="pl"><svg viewBox="0 0 10 12"><path d="M0 0l10 6-10 6z"/></svg></span><span><b>Assistir gravação</b><div class="meta">${s.recording_link?"Salva no Customer":"No Google Drive"}</div></span></a>`:`<div class="muted">Nenhuma gravação encontrada no Drive para este horário.</div>`}
+            <div class="label">Anotações do Gemini</div>
+            ${n ? (n.empty ? `<div class="muted">O Gemini não registrou conversa (provável sala vazia).</div>` :
+                `<div>${esc(n.resumo)}</div>${n.steps.length?`<div class="label">Próximas etapas do cliente</div><ul>${n.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}`)
+              + `<div><a class="btn small" href="${esc(m.notes.viewUrl)}" target="_blank" rel="noopener">Abrir anotações</a></div>`
+              : `<div class="muted">Sem anotações do Gemini para este horário.</div>`}
+          </div>
+        </div>
+      </details>`; }).join("");
+    $("#pastList").innerHTML = html || `<div class="empty">Nenhum participante com esse filtro.</div>`;
+    document.querySelectorAll(".sess").forEach(el => el.addEventListener("toggle", () => { el.open ? ui.open.add(el.dataset.sid) : ui.open.delete(el.dataset.sid); }));
+  }
+  const up = state.sessions.filter(s=>!isPast(s));
+  $("#nextList").innerHTML = up.length ? up.map((s,i) => { const ps = (state.parts[s.id]||[]).filter(p=>!["canceled","rescheduled"].includes(p.attendance_status)); const noMail = ps.filter(p=>!p.email).length;
+    return `<div class="tl ${i?"":"first"}"><span class="dot"></span><div style="min-width:0"><b>${fmtDate(s)}</b> <span class="muted">· ${rel(sessionStart(s))}</span>
+      <div class="row" style="margin-top:4px">${ps.length?`<span class="avs">${ps.slice(0,6).map(p=>`<span class="av" style="${avStyle(p.name)}" title="${esc(p.name)}">${esc(initials(p.name))}</span>`).join("")}</span><span class="meta">${ps.map(p=>esc(p.name)).join(", ")}</span>`:`<span class="meta">Ninguém marcou ainda</span>`}</div>
+      ${noMail?`<span class="chip warn" style="margin-top:6px">${noMail} sem e-mail: sem lembrete</span>`:""}</div>
+      <div class="row"><span class="chip info">${ps.length} marcaram</span>${s.meeting_link?`<a class="btn small" href="${esc(s.meeting_link)}" target="_blank" rel="noopener">Meet</a>`:""}</div></div>`; }).join("") : `<div class="empty">Nenhuma call agendada.</div>`;
+}
+function rel(d){ const ms = d - Date.now(), h = Math.round(ms/3600000); if (h < 24) return `em ${Math.max(0,h)}h`; return `em ${Math.round(h/24)} dias`; }
+
+/* ---------- countdown ---------- */
+function tickCountdown(){
+  const nx = state.sessions.find(s => sessionStart(s).getTime() + (s.duration_minutes||60)*60000 > Date.now());
+  const box = $("#countdown");
+  if (!nx){ $("#nextLabel").textContent = "Nenhuma call agendada"; return; }
+  const ms = sessionStart(nx) - Date.now();
+  if (ms <= 0){ $("#nextLabel").textContent = "Acontecendo agora · " + fmtDate(nx); box.innerHTML = `<a class="btn small primary" style="color:#fff" href="${esc(nx.meeting_link||"#")}" target="_blank" rel="noopener">Entrar no Meet</a>`; return; }
+  $("#nextLabel").textContent = "Próxima call · " + fmtDate(nx);
+  const s = Math.floor(ms/1000), v = [Math.floor(s/86400), Math.floor(s%86400/3600), Math.floor(s%3600/60), s%60];
+  box.innerHTML = ["dias","horas","min","seg"].map((l,i)=>`<div><b>${String(v[i]).padStart(2,"0")}</b><span>${l}</span></div>`).join("");
+}
+setInterval(tickCountdown, 1000);
+
+/* ---------- writes (Customer two-step confirmation) ---------- */
+const dlg = $("#confirmDlg"); let pending = null;
+function describe(t){
+  if (t.tool==="welcome_update_session") return `Salvar o link da gravação na call de ${t.label}`;
+  if (t.args.tool==="welcome_update_participant") return `${t.label}: marcar como ${t.args.args.attendanceStatus==="attended"?"Entrou":"Não entrou"}`;
+  if (t.args.tool==="welcome_dispatch_participant_message") return `Enviar a mensagem de falta para ${t.label} (WhatsApp/e-mail real)`;
+  return t.label;
+}
+async function runWrites(title, intro, tasks){
+  $("#dlgTitle").textContent = title; $("#dlgIntro").innerHTML = `<span class="spin"></span> Preparando a prévia no Customer…`;
+  $("#dlgList").innerHTML = ""; $("#dlgErr").hidden = true; $("#dlgOk").disabled = true; dlg.showModal();
+  const ready = [];
+  for (const t of tasks){
+    try { const p = await call(CC, t.tool, t.args); if (p && p.status==="confirmation_required" && p.confirmation_token) ready.push({...t, token:p.confirmation_token}); }
+    catch(e){ $("#dlgErr").hidden=false; $("#dlgErr").textContent = errText({...e, server:"Customer"}); }
+  }
+  pending = ready;
+  $("#dlgIntro").textContent = ready.length ? intro + " Nada foi alterado ainda; a prévia vale por 5 minutos." : "Nada para confirmar.";
+  $("#dlgList").innerHTML = ready.map(t=>`<li>${esc(describe(t))}</li>`).join("");
+  $("#dlgOk").disabled = !ready.length;
+}
+$("#dlgCancel").onclick = () => { pending=null; dlg.close(); };
+$("#dlgOk").onclick = async () => {
+  if (!pending) return; $("#dlgOk").disabled = true; $("#dlgOk").innerHTML = `<span class="spin"></span> Salvando`; let ok=0, fail=0;
+  for (const t of pending){
+    const args = t.tool==="cc_call" ? {...t.args, args:{...t.args.args, confirmation_token:t.token}} : {...t.args, confirmation_token:t.token};
+    try { await call(CC, t.tool, args); ok++; } catch(e){ fail++; $("#dlgErr").hidden=false; $("#dlgErr").textContent = errText({...e, server:"Customer"}) + " Atualize antes de tentar de novo."; }
+  }
+  pending = null; $("#dlgOk").textContent = "Confirmar";
+  if (!fail) dlg.close();
+  toast(fail ? `${ok} salvo(s), ${fail} com erro` : `✓ ${ok} alteração(ões) salvas no Customer`);
+  load();
+};
+document.addEventListener("click", e => {
+  const go = e.target.closest("button[data-go]");
+  if (go){ if (go.dataset.filter){ setView("past"); setFilter(go.dataset.filter); $("#pastList").scrollIntoView({behavior:RM?"auto":"smooth"}); } else if (go.dataset.go) focusSession(go.dataset.go); return; }
+  const b = e.target.closest("button[data-act]"); if (!b || !mcp) return;
+  e.preventDefault();
+  const s = state.sessions.find(x=>x.id===b.dataset.sid), lab = s ? fmtDate(s) : "", act = b.dataset.act;
+  if (act==="rec") runWrites("Salvar gravação", "O link do Drive vai para o campo Gravação desta call no Customer.", [{tool:"welcome_update_session", args:{id:s.id, recordingLink:b.dataset.url}, label:lab}]);
+  if (act==="mark"){ const p=(state.parts[s.id]||[]).find(x=>x.id===b.dataset.pid);
+    runWrites("Marcar presença", "Vai atualizar a presença no Customer.", [{tool:"cc_call", args:{tool:"welcome_update_participant", args:{id:p.id, attendanceStatus:b.dataset.v}}, label:p.name}]); }
+  if (act==="apply"){ const ps=(state.parts[s.id]||[]).map(p=>[p,pstatus(s,p)]).filter(([,x])=>x.src==="gemini");
+    runWrites("Aplicar presença · "+lab, "A sugestão vem das anotações do Gemini. Confira os nomes; se algum estiver errado, cancele e marque um a um.",
+      ps.map(([p,x])=>({tool:"cc_call", args:{tool:"welcome_update_participant", args:{id:p.id, attendanceStatus:x.k==="in"?"attended":"no_show"}}, label:p.name}))); }
+  if (act==="followup") runWrites("Follow-up de falta", "O Customer manda agora a mensagem de quem faltou para o cliente.", [{tool:"cc_call", args:{tool:"welcome_dispatch_participant_message", args:{id:b.dataset.pid, kind:"noshow_followup"}}, label:b.dataset.name}]);
+});
+
+/* ---------- controls ---------- */
+function setView(v){ ui.view=v; document.querySelectorAll("[data-view]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.view===v))); $("#pastList").hidden = v!=="past"; $("#nextList").hidden = v!=="next"; $("#filters").style.visibility = v==="past"?"visible":"hidden"; }
+function setFilter(f){ ui.f=f; document.querySelectorAll("[data-f]").forEach(b=>b.setAttribute("aria-pressed", String(b.dataset.f===f))); renderList(); }
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => setView(b.dataset.view));
+document.querySelectorAll("[data-f]").forEach(b => b.onclick = () => setFilter(b.dataset.f));
+$("#q").addEventListener("input", e => { ui.q = e.target.value; clearTimeout(ui._t); ui._t = setTimeout(renderList, 150); });
+$("#bySellerBtn").onclick = () => { ui.group="seller"; $("#bySellerBtn").setAttribute("aria-pressed","true"); $("#byChannelBtn").setAttribute("aria-pressed","false"); renderGroups(stats()); };
+$("#byChannelBtn").onclick = () => { ui.group="channel"; $("#byChannelBtn").setAttribute("aria-pressed","true"); $("#bySellerBtn").setAttribute("aria-pressed","false"); renderGroups(stats()); };
+$("#refresh").onclick = () => mcp && load();
+
+/* ---------- reports: period ---------- */
+let downloads = null;
+const spToday = () => new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo"}).format(new Date());
+const addDays = (iso,n) => { const d=new Date(iso+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); };
+const weekStart = iso => { const d=new Date(iso+"T12:00:00Z"); return addDays(iso, -((d.getUTCDay()+6)%7)); };
+const br = iso => iso.slice(8,10)+"/"+iso.slice(5,7);
+function period(){
+  const p = $("#period").value, ws = weekStart(spToday());
+  let a, b, name;
+  if (p==="this"){ a=ws; b=addDays(ws,6); name="Semana"; }
+  else if (p==="last"){ a=addDays(ws,-7); b=addDays(ws,-1); name="Semana"; }
+  else if (p==="4w"){ a=addDays(ws,-21); b=addDays(ws,6); name="Últimas 4 semanas"; }
+  else { a=(state.sessions[0]||{}).session_date||spToday(); b=spToday(); name="Desde o início"; }
+  const list = state.sessions.filter(s => isPast(s) && s.session_date>=a && s.session_date<=b);
+  return {a, b, list, label:`${name} · ${br(a)} a ${br(b)}/${b.slice(0,4)}`, file:`calls-crm_${a}_a_${b}`};
+}
+function callLine(s){
+  const ps = (state.parts[s.id]||[]).map(p=>[p,pstatus(s,p)]).filter(([,x])=>x.k!=="skip");
+  const ins = ps.filter(([,x])=>x.k==="in").map(([p])=>p), outs = ps.filter(([,x])=>x.k==="out").map(([p])=>p);
+  const m = match(s), n = m.notes && state.notes[m.notes.id];
+  return {s, ps, ins, outs, sug: ps.some(([,x])=>x.src==="gemini"), rec: !!s.recording_link, recDrive: !!(m.rec || (n && n.rec)), resumo: n ? (n.empty ? "Sala sem conversa registrada" : n.resumo) : ""};
+}
+const short = n => { const t = String(n||"").replace(/^[\d.\s]+/,"").trim(); return t.length>34 ? t.slice(0,32)+"…" : t; };
+const loja = p => p.linked_unit_store_id || p.store_code_or_name || "–";
+
+/* ---------- weekly summary ---------- */
+function summaryText(P){
+  const S = stats(P.list), dec = S.inn + S.out, L = [];
+  L.push(`*Calls de CRM · ${P.label}*`, "");
+  if (!P.list.length) L.push("Nenhuma call de CRM realizada nesse período.");
+  else {
+    L.push(`Calls realizadas: ${P.list.length} (${P.list.map(s=>`${WD[sessionStart(s).getDay()]} ${ddmm(s)} ${s.session_time.slice(0,2)}h`).join(", ")})`);
+    L.push(`Marcaram: ${S.ins} · Entraram: ${S.inn} · Faltaram: ${S.out}${S.unk?` · Sem informação: ${S.unk}`:""}`);
+    L.push(`Presença: ${pct(S.inn,dec)}% · Gravações salvas no Customer: ${S.recSaved}/${P.list.length}`, "");
+    L.push("*Por call*");
+    let sug = false;
+    for (const s of P.list){ const c = callLine(s); sug = sug || c.sug;
+      L.push(`• ${WD[sessionStart(s).getDay()]} ${ddmm(s)} ${s.session_time.slice(0,5)}: ${c.ins.length}/${c.ps.length} entraram${c.ins.length?` (${c.ins.map(p=>`${short(p.name)} – loja ${loja(p)}`).join("; ")})`:""}`);
+      if (c.outs.length) L.push(`   Faltaram: ${c.outs.map(p=>`${short(p.name)} – loja ${loja(p)}`).join("; ")}`);
+      if (c.resumo) L.push(`   Assunto: ${c.resumo}`);
+    }
+    const al = alertsData(S);
+    if (al.length){ L.push("", "*Pontos de atenção*"); al.forEach(x => L.push("• " + x[6])); }
+    if (sug) L.push("", "_Presença sugerida pelas anotações do Gemini onde ainda não foi confirmada no Customer._");
+  }
+  const up = state.sessions.filter(s=>!isPast(s)).slice(0,2);
+  if (up.length){ L.push("", "*Próximas calls*"); up.forEach(s => { const n=(state.parts[s.id]||[]).filter(p=>!["canceled","rescheduled"].includes(p.attendance_status)).length; L.push(`• ${fmtDate(s)}: ${n} marcaram`); }); }
+  return L.join("\n");
+}
+const sumDlg = $("#sumDlg");
+$("#sumBtn").onclick = () => {
+  if (!state.updatedAt){ toast("Aguarde os dados carregarem"); return; }
+  const P = period(); $("#sumPeriod").textContent = P.label; $("#sumText").value = summaryText(P); $("#sumAi").hidden = !sample; sumDlg.showModal();
+};
+$("#sumClose").onclick = () => sumDlg.close();
+$("#sumCopy").onclick = async () => {
+  const ta = $("#sumText");
+  try { await navigator.clipboard.writeText(ta.value); toast("✓ Resumo copiado"); }
+  catch { ta.focus(); ta.select(); toast("Texto selecionado: use Ctrl+C (ou Cmd+C) para copiar"); }
+};
+$("#sumAi").onclick = async () => {
+  if (!sample) return; const ta = $("#sumText"), base = ta.value, btn = $("#sumAi");
+  btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Reescrevendo`;
+  try {
+    const r = await sample(`Reescreva este resumo semanal das calls de CRM da Mercado Phone para ser enviado no WhatsApp para a liderança de CS. Mantenha TODOS os números, nomes e lojas exatamente como estão, não invente nada. Deixe mais claro e direto, em português do Brasil, com no máximo 180 palavras. Use *negrito* do WhatsApp só nos títulos. Termine com até 3 ações recomendadas para a próxima semana, baseadas nos pontos de atenção. Devolva só o texto da mensagem.\n\n${base}`, { onText: ({text}) => { ta.value = text; }, modelTier:"default", cache:false });
+    ta.value = r.text.trim();
+  } catch(e){ ta.value = base; toast(e && e.code==="rate_limited" ? "Muitas tentativas seguidas. Tente em alguns minutos." : "Não consegui reescrever agora"); }
+  btn.disabled = false; btn.textContent = "Reescrever com IA";
+};
+
+/* ---------- day meeting summary ---------- */
+const dayDlg = $("#dayDlg");
+function defaultDaySession(){
+  const t = spToday(), now = Date.now();
+  const today = state.sessions.filter(s => s.session_date === t);
+  if (today.length){ const started = today.filter(s => sessionStart(s).getTime() <= now); return started.length ? started[started.length-1] : today[0]; }
+  const past = state.sessions.filter(isPast); return past[past.length-1] || null;
+}
+async function refreshSession(s){
+  const errs = [];
+  try { const p = await call(CC, "welcome_list_session_participants", {id:s.id}); state.parts[s.id] = (p && p.data) || state.parts[s.id] || []; } catch(e){ errs.push(errText({...e, server:"Customer"})); }
+  try { const p = await call(CC, "cc_call", {tool:"welcome_get_session", args:{id:s.id}}); const x = p && (p.data && p.data.id ? p.data : p); if (x && x.id === s.id) Object.assign(s, x); } catch(e){}
+  if (sessionStart(s).getTime() <= Date.now()){
+    try {
+      const p = await call(DRIVE, "search_files", {query:`title contains 'CRM' and createdTime > '${s.session_date}T00:00:00Z'`, pageSize:50, excludeContentSnippets:true});
+      const have = new Set(state.drive.map(f=>f.id)); ((p && p.files) || []).forEach(f => { if (!have.has(f.id)) state.drive.push(f); });
+      const m = match(s);
+      if (m.notes){ const r = await call(DRIVE, "read_file_content", {fileId:m.notes.id}); state.notes[m.notes.id] = parseNotes(r && r.fileContent || ""); }
+    } catch(e){ errs.push("Drive: " + errText({...e, server:"Google Drive"})); }
+  }
+  return errs.join(" ");
+}
+function untilText(d){ const min = Math.round((d - Date.now())/60000); if (min < 60) return `começa em ${min} min`; if (min < 48*60) return `começa em ${Math.round(min/60)}h`; return `começa em ${Math.round(min/1440)} dias`; }
+function daySummary(s){
+  const st = sessionStart(s).getTime(), end = st + (s.duration_minutes||60)*60000, now = Date.now();
+  const active = (state.parts[s.id]||[]).filter(p => !["canceled","rescheduled"].includes(p.attendance_status));
+  const L = [`*Call de CRM · ${fmtDate(s)}*`, ""];
+  if (now < end){
+    L.push(now < st ? `Status: agendada, ${untilText(new Date(st))}` : "Status: acontecendo agora");
+    L.push(`Marcaram: ${active.length}`);
+    if (active.length){ L.push("", "*Quem marcou*"); active.forEach(p => L.push(`• ${short(p.name)} – loja ${loja(p)}${p.meeting_reason ? ` – "${p.meeting_reason.trim()}"` : ""}`)); }
+    else L.push("Ninguém marcou esta call ainda.");
+    const noMail = active.filter(p => !p.email);
+    if (noMail.length) L.push("", `Atenção: ${noMail.length} sem e-mail cadastrado (${noMail.map(p=>"loja "+loja(p)).join(", ")}), não recebem lembrete por e-mail.`);
+    if (s.meeting_link) L.push("", `Link do Meet: ${s.meeting_link}`);
+    return {text: L.join("\n"), note: now < st ? "A call ainda não aconteceu. Depois dela, abra de novo para ver presença, gravação e o que foi tratado." : "A call está acontecendo. Depois do fim, clique em Atualizar para ver presença, gravação e anotações."};
+  }
+  const c = callLine(s), m = match(s), n = m.notes && state.notes[m.notes.id];
+  const unk = c.ps.filter(([,x]) => !["in","out"].includes(x.k)).map(([p]) => p);
+  L.push(`Marcaram: ${c.ps.length} · Entraram: ${c.ins.length} · Faltaram: ${c.outs.length}${unk.length ? ` · Sem informação: ${unk.length}` : ""}`);
+  if (c.ins.length){ L.push("", "*Entraram*"); c.ins.forEach(p => L.push(`• ${short(p.name)} – loja ${loja(p)}`)); }
+  if (c.outs.length){ L.push("", "*Faltaram*"); c.outs.forEach(p => L.push(`• ${short(p.name)} – loja ${loja(p)}${p.whatsapp ? ` – ${p.whatsapp}` : ""}`)); }
+  if (unk.length){ L.push("", "*Sem informação de presença*"); unk.forEach(p => L.push(`• ${short(p.name)} – loja ${loja(p)}`)); }
+  if (n && !n.empty && n.full.length){
+    L.push("", "*O que foi tratado*", n.full[0]);
+    const rest = n.full.slice(1);
+    for (let i = 0; i < rest.length; i += 2) L.push(rest[i+1] ? `• ${rest[i]}: ${rest[i+1]}` : `• ${rest[i]}`);
+  } else if (n && n.empty) L.push("", "O Gemini não registrou conversa nesta call (provável sala vazia).");
+  if (n && n.steps.length){ L.push("", "*Próximos passos dos clientes*"); n.steps.forEach(x => L.push("• " + x)); }
+  const recUrl = s.recording_link || (m.rec && m.rec.viewUrl.replace(/\?usp=drivesdk$/,"")) || (n && n.rec);
+  L.push("", recUrl ? `Gravação: ${recUrl}` : "Gravação: não encontrada no Drive");
+  const pend = [];
+  if (c.ps.some(([p]) => !["attended","no_show","canceled","rescheduled"].includes(p.attendance_status))) pend.push("presença ainda não marcada no Customer");
+  if (!s.recording_link && recUrl) pend.push("gravação ainda não salva no Customer");
+  if (c.outs.some(p => !p.noshow_followup_sent_at)) pend.push("chamar quem faltou para reagendar");
+  if (pend.length) L.push("", "Pendências: " + pend.join("; ") + ".");
+  if (c.sug) L.push("", "_Presença sugerida pelas anotações do Gemini._");
+  const fresh = now - end < 45*60000;
+  return {text: L.join("\n"), note: !n && fresh ? "As anotações do Gemini e a gravação costumam aparecer alguns minutos depois do fim da call. Clique em Atualizar daqui a pouco." : ""};
+}
+async function showDay(id){
+  const s = state.sessions.find(x => x.id === id); if (!s) return;
+  const ta = $("#dayText"); ta.value = ""; ta.placeholder = "Buscando presença, gravação e anotações…";
+  $("#dayNote").innerHTML = `<span class="spin"></span> Atualizando esta call no Customer e no Drive…`; $("#dayRefresh").disabled = true;
+  const err = await refreshSession(s);
+  $("#dayRefresh").disabled = false;
+  if ($("#daySel").value !== id) return;
+  const r = daySummary(s); ta.value = r.text; $("#dayNote").textContent = [r.note, err].filter(Boolean).join(" ");
+  render();
+}
+$("#dayBtn").onclick = () => {
+  if (!state.updatedAt){ toast("Aguarde os dados carregarem"); return; }
+  const def = defaultDaySession(); if (!def){ toast("Nenhuma call de CRM encontrada"); return; }
+  const t = spToday();
+  const opts = state.sessions.filter(s => s.session_date <= t).slice().reverse().slice(0, 20);
+  $("#daySel").innerHTML = opts.map(s => `<option value="${s.id}" ${s.id === def.id ? "selected" : ""}>${s.session_date === t ? "Hoje · " : ""}${esc(fmtDate(s))}</option>`).join("");
+  $("#dayAi").hidden = !sample; dayDlg.showModal(); showDay(def.id);
+};
+$("#daySel").onchange = e => showDay(e.target.value);
+$("#dayRefresh").onclick = () => showDay($("#daySel").value);
+$("#dayClose").onclick = () => dayDlg.close();
+$("#dayCopy").onclick = async () => {
+  const ta = $("#dayText");
+  try { await navigator.clipboard.writeText(ta.value); toast("✓ Resumo copiado"); }
+  catch { ta.focus(); ta.select(); toast("Texto selecionado: use Ctrl+C (ou Cmd+C) para copiar"); }
+};
+$("#dayAi").onclick = async () => {
+  if (!sample) return; const ta = $("#dayText"), base = ta.value, btn = $("#dayAi");
+  if (!base.trim()) return;
+  btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Reescrevendo`;
+  try {
+    const r = await sample(`Reescreva este resumo de uma call de CRM da Mercado Phone para ser enviado no WhatsApp ao time de CS. Mantenha TODOS os números, nomes, lojas, telefones e links exatamente como estão e não invente nada. Deixe claro e direto, em português do Brasil, com no máximo 170 palavras. Use *negrito* do WhatsApp só nos títulos. Se a call já aconteceu, termine com até 3 próximos passos para o time, baseados nas pendências e no que foi tratado. Devolva só o texto da mensagem.\n\n${base}`, { onText: ({text}) => { ta.value = text; }, modelTier:"default", cache:false });
+    ta.value = r.text.trim();
+  } catch(e){ ta.value = base; toast(e && e.code === "rate_limited" ? "Muitas tentativas seguidas. Tente em alguns minutos." : "Não consegui reescrever agora"); }
+  btn.disabled = false; btn.textContent = "Reescrever com IA";
+};
+
+/* ---------- slides (.pptx) ---------- */
+function loadPptx(){
+  if (window.PptxGenJS) return Promise.resolve();
+  return new Promise((res, rej) => { const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js"; s.onload = res; s.onerror = () => rej(new Error("lib")); document.head.appendChild(s); });
+}
+const K = {ink:"0E1A26", ink2:"16283A", fg:"121C26", muted:"58697A", line:"D3DCE5", soft:"EEF2F6", accent:"2F6FE0", ok:"17955A", bad:"D4483B", idle:"93A3B2", white:"FFFFFF", warn:"B07400"};
+const FONT = "Arial";
+function slideHead(pptx, title, sub){
+  const sl = pptx.addSlide(); sl.background = {color:K.white};
+  sl.addShape(pptx.ShapeType.rect, {x:0, y:0, w:13.33, h:0.12, fill:{color:K.accent}, line:{color:K.accent}});
+  sl.addText(title, {x:0.6, y:0.35, w:9, h:0.7, fontFace:FONT, fontSize:28, bold:true, color:K.fg});
+  if (sub) sl.addText(sub, {x:0.6, y:0.98, w:12, h:0.4, fontFace:FONT, fontSize:13, color:K.muted});
+  sl.addText("Calls de CRM · Mercado Phone", {x:0.6, y:7.0, w:6, h:0.3, fontFace:FONT, fontSize:9, color:K.idle});
+  return sl;
+}
+async function exportSlides(){
+  if (!state.updatedAt){ toast("Aguarde os dados carregarem"); return; }
+  if (!downloads){ toast("Exportar arquivo não está disponível nesta visualização"); return; }
+  const P = period();
+  if (!P.list.length){ toast("Nenhuma call nesse período. Escolha outro período."); return; }
+  const btn = $("#slidesBtn"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Montando slides`;
+  try {
+    await loadPptx();
+    const S = stats(P.list), dec = S.inn + S.out, calls = P.list.map(callLine);
+    const pptx = new PptxGenJS(); pptx.layout = "LAYOUT_WIDE"; pptx.title = "Calls de CRM · " + P.label; pptx.company = "Mercado Phone";
+
+    // 1. capa
+    let sl = pptx.addSlide(); sl.background = {color:K.ink};
+    sl.addShape(pptx.ShapeType.ellipse, {x:8.6, y:-3.2, w:7.5, h:7.5, fill:{color:K.accent, transparency:82}, line:{color:K.ink, transparency:100}});
+    sl.addText("CUSTOMER CENTER · CALL DE CRM", {x:0.8, y:2.2, w:10, h:0.4, fontFace:FONT, fontSize:13, bold:true, color:"8FA6BB", charSpacing:2});
+    sl.addText("Calls de CRM", {x:0.8, y:2.65, w:11, h:1.2, fontFace:FONT, fontSize:54, bold:true, color:K.white});
+    sl.addText(P.label, {x:0.8, y:3.85, w:11, h:0.6, fontFace:FONT, fontSize:22, color:"C9D6E3"});
+    sl.addText(`Terças 15h e quintas 16h · anfitrião Ian Tupinambá · gerado em ${br(spToday())}/${spToday().slice(0,4)}`, {x:0.8, y:6.6, w:12, h:0.4, fontFace:FONT, fontSize:12, color:"8FA6BB"});
+
+    // 2. números
+    sl = slideHead(pptx, "Resumo do período", P.label);
+    const tiles = [["Calls realizadas", String(P.list.length), K.accent], ["Marcaram", String(S.ins), K.accent], ["Entraram", String(S.inn), K.ok], ["Não entraram", String(S.out), K.bad], ["Presença", pct(S.inn,dec)+"%", K.fg]];
+    tiles.forEach(([l,v,c],i) => { const x = 0.6 + i*2.47;
+      sl.addShape(pptx.ShapeType.roundRect, {x, y:1.7, w:2.27, h:1.9, fill:{color:K.soft}, line:{color:K.line}, rectRadius:0.12});
+      sl.addText(v, {x, y:1.9, w:2.27, h:0.95, align:"center", fontFace:FONT, fontSize:44, bold:true, color:c});
+      sl.addText(l, {x, y:2.9, w:2.27, h:0.45, align:"center", fontFace:FONT, fontSize:13, color:K.muted}); });
+    const t = S.wd[2], q = S.wd[4];
+    sl.addText([
+      {text:"Funil do agendamento à call", options:{bold:true, fontSize:16, color:K.fg, breakLine:true}},
+      {text:`${S.ins} marcaram  →  ${S.rem} receberam algum lembrete  →  ${S.inn} entraram`, options:{fontSize:15, color:K.fg, breakLine:true}},
+      {text:`${S.ins - S.rem} de ${S.ins} não receberam nenhum lembrete antes da call.`, options:{fontSize:13, color:K.bad, breakLine:true}},
+      {text:" ", options:{fontSize:8, breakLine:true}},
+      {text:"Terça × quinta", options:{bold:true, fontSize:16, color:K.fg, breakLine:true}},
+      {text:`Terça 15h: ${pct(t.in,t.t)}% de presença (${t.in} de ${t.t})     Quinta 16h: ${pct(q.in,q.t)}% de presença (${q.in} de ${q.t})`, options:{fontSize:15, color:K.fg, breakLine:true}},
+      {text:`Gravações salvas no Customer: ${S.recSaved} de ${P.list.length}`, options:{fontSize:15, color:K.fg}},
+    ], {x:0.6, y:4.0, w:12.1, h:2.8, fontFace:FONT, valign:"top", paraSpaceAfter:4});
+
+    // 3. gráfico
+    sl = slideHead(pptx, "Presença por call", "Quantos marcaram e quantos entraram em cada call");
+    const labels = P.list.map(s => `${WD[sessionStart(s).getDay()]} ${ddmm(s)}`);
+    const unkVals = calls.map(c => c.ps.length - c.ins.length - c.outs.length);
+    const series = [{name:"Entrou", labels, values:calls.map(c=>c.ins.length)}, {name:"Não entrou", labels, values:calls.map(c=>c.outs.length)}];
+    const colors = [K.ok, K.bad];
+    if (unkVals.some(v=>v>0)){ series.push({name:"Sem informação", labels, values:unkVals}); colors.push(K.idle); }
+    sl.addChart(pptx.ChartType.bar, series, {x:0.6, y:1.5, w:12.1, h:5.3, barDir:"col", barGrouping:"stacked", chartColors:colors, barGapWidthPct:60,
+      showLegend:true, legendPos:"b", legendFontFace:FONT, legendFontSize:12, showValue:true, dataLabelColor:K.white, dataLabelFontSize:12, dataLabelFontBold:true,
+      catAxisLabelFontFace:FONT, catAxisLabelFontSize:12, catAxisLabelColor:K.fg, valAxisLabelFontSize:11, valAxisLabelColor:K.muted, valAxisMinVal:0, valAxisMajorUnit:1,
+      valGridLine:{color:"E3E9EF", style:"dash", size:0.75}, catGridLine:{style:"none"}});
+
+    // 4. calls
+    sl = slideHead(pptx, "Calls do período", "Presença, gravação e assunto de cada call");
+    const hdr = ["Call","Marcaram","Entraram","Faltaram","Gravação","Assunto (anotações do Gemini)"].map(h => ({text:h, options:{bold:true, color:K.white, fill:{color:K.ink2}}}));
+    const rowsC = calls.map(c => [fmtDate(c.s), String(c.ps.length), {text:String(c.ins.length), options:{color:K.ok, bold:true}}, {text:String(c.outs.length), options:{color:K.bad, bold:true}},
+      c.rec ? "Salva no Customer" : c.recDrive ? "Só no Drive" : "Sem gravação", c.resumo || "–"]);
+    sl.addTable([hdr, ...rowsC], {x:0.6, y:1.55, w:12.1, colW:[2.1,1.15,1.15,1.15,1.7,4.85], fontFace:FONT, fontSize:12, color:K.fg, border:{type:"solid", color:K.line, pt:0.75}, fill:{color:K.white}, valign:"middle", rowH:0.5, autoPage:true, autoPageRepeatHeader:true, newSlideStartY:1.5});
+
+    // 5. quem faltou
+    const outs = calls.flatMap(c => c.outs.map(p => [c.s, p]));
+    sl = slideHead(pptx, "Quem faltou", outs.length ? `${outs.length} cliente(s) para chamar e reagendar` : "Ninguém faltou no período");
+    if (outs.length){
+      const h2 = ["Loja","Cliente","WhatsApp","Vendedor","Call","Contato depois da falta"].map(h => ({text:h, options:{bold:true, color:K.white, fill:{color:K.bad}}}));
+      const r2 = outs.map(([s,p]) => [String(loja(p)), short(p.name), p.whatsapp||"–", p.lead_seller_name||"–", `${WD[sessionStart(s).getDay()]} ${ddmm(s)}`, p.noshow_followup_sent_at ? "Feito" : "Pendente"]);
+      sl.addTable([h2, ...r2], {x:0.6, y:1.55, w:12.1, colW:[1,3.6,2,1.7,1.5,2.3], fontFace:FONT, fontSize:12, color:K.fg, border:{type:"solid", color:K.line, pt:0.75}, valign:"middle", rowH:0.42, autoPage:true, autoPageRepeatHeader:true, newSlideStartY:1.5});
+    }
+
+    // 6. atenção e próximos passos
+    sl = slideHead(pptx, "Pontos de atenção e próximos passos", "");
+    const al = alertsData(S).map(x => x[6]);
+    const parts = [];
+    if (al.length){ parts.push({text:"Pontos de atenção", options:{bold:true, fontSize:16, color:K.fg, breakLine:true}}); al.forEach(x => parts.push({text:x, options:{bullet:true, fontSize:14, color:K.fg, breakLine:true}})); }
+    if (ui.aiText){ parts.push({text:" ", options:{fontSize:8, breakLine:true}}, {text:"Ações sugeridas (IA)", options:{bold:true, fontSize:16, color:K.fg, breakLine:true}});
+      const acts = (ui.aiText.split(/Ações para esta semana/i)[1] || "").split("\n").map(x=>x.replace(/^[-•\d.)\s]+/,"").trim()).filter(Boolean).slice(0,5);
+      acts.forEach(x => parts.push({text:x, options:{bullet:true, fontSize:13, color:K.fg, breakLine:true}})); }
+    const up = state.sessions.filter(s=>!isPast(s)).slice(0,2);
+    if (up.length){ parts.push({text:" ", options:{fontSize:8, breakLine:true}}, {text:"Próximas calls", options:{bold:true, fontSize:16, color:K.fg, breakLine:true}});
+      up.forEach(s => parts.push({text:`${fmtDate(s)}: ${(state.parts[s.id]||[]).filter(p=>!["canceled","rescheduled"].includes(p.attendance_status)).length} marcaram`, options:{bullet:true, fontSize:14, color:K.fg, breakLine:true}})); }
+    if (!parts.length) parts.push({text:"Tudo em dia: presença marcada e gravações salvas.", options:{fontSize:16, color:K.ok}});
+    sl.addText(parts, {x:0.6, y:1.2, w:12.1, h:5.6, fontFace:FONT, valign:"top", paraSpaceAfter:6});
+
+    const blob = await pptx.write({outputType:"blob"});
+    btn.innerHTML = `<span class="spin"></span> Aguardando você salvar`;
+    await downloads.save({filename: P.file + ".pptx", data: blob});
+    toast("✓ Slides salvos");
+  } catch(e){
+    const c = e && e.code;
+    if (c==="declined") toast("Download cancelado");
+    else if (c==="rate_limited") toast("Já existe um download aberto. Conclua e tente de novo.");
+    else if (e && e.message==="lib") toast("Não consegui carregar o gerador de slides. Verifique a conexão e tente de novo.");
+    else toast("Não consegui gerar os slides agora");
+  }
+  btn.disabled = false; btn.textContent = "Exportar em slides";
+}
+$("#slidesBtn").onclick = exportSlides;
+
+/* ---------- AI insights ---------- */
+function fmtAI(t, done){ return esc(t).replace(/^\s*(O que os números mostram|Por que as pessoas faltam|Ações para esta semana)\s*$/gm, "</p><h4>$1</h4><p>").replace(/^<\/p>/,"") + (done?"":`<span class="caret"></span>`); }
+$("#aiBtn").onclick = async () => {
+  if (!sample) return;
+  const S = stats();
+  const data = S.past.map(s => { const m=match(s), n=m.notes&&state.notes[m.notes.id];
+    return { call: fmtDate(s), gravacao_no_customer: !!s.recording_link, anotacoes: n ? (n.empty ? "sala sem conversa" : n.resumo) : null,
+      participantes: (state.parts[s.id]||[]).map(p => ({ loja:p.linked_unit_store_id, nome:p.name, status:pstatus(s,p).k, origem_status:pstatus(s,p).src, tem_email:!!p.email, recebeu_lembrete:gotReminder(p), vendedor:p.lead_seller_name, canal:p.lead_acquisition_channel, motivo:p.meeting_reason, marcou_em:p.created_at })) }; });
+  const prox = state.sessions.filter(s=>!isPast(s)).slice(0,4).map(s=>({call:fmtDate(s), inscritos:(state.parts[s.id]||[]).length}));
+  const ai = $("#ai"); ai.classList.remove("muted"); ai.innerHTML = `<span class="spin"></span> Analisando as calls…`; $("#aiBtn").disabled = true;
+  try {
+    const r = await sample(`Você é analista de Customer Success da Mercado Phone. Abaixo estão as calls semanais de CRM (terça 15h e quinta 16h, conduzidas pelo Ian) com quem marcou e quem entrou. Status: in=entrou, out=não entrou, unk=sem informação; origem_status "gemini" = sugerido pelas anotações do Meet, "cc" = confirmado no Customer.
+Escreva em português do Brasil, direto, sem enfeites, no máximo 220 palavras, em três blocos com estes títulos exatos, cada um sozinho na linha:
+O que os números mostram
+Por que as pessoas faltam
+Ações para esta semana
+Use números concretos. Nas ações, cite lojas pelo número e diga o que fazer com cada cliente que faltou (ex.: chamar no WhatsApp e reagendar para a próxima call). Considere que lembretes por WhatsApp estão falhando por template não aprovado. Não invente dados. Não use markdown.
+Calls realizadas: ${JSON.stringify(data)}
+Próximas calls: ${JSON.stringify(prox)}`, { onText: ({text}) => { ai.innerHTML = "<p>" + fmtAI(text,false) + "</p>"; }, modelTier: "default", cache: false });
+    ai.innerHTML = "<p>" + fmtAI(r.text,true) + "</p>"; ui.aiText = r.text;
+  } catch(e){ ai.textContent = e && e.code==="not_granted" ? "Os insights com IA não estão liberados nesta visualização." : e && e.code==="rate_limited" ? "Muitas análises seguidas. Tente de novo em alguns minutos." : "Não consegui gerar os insights agora. Tente de novo em instantes."; }
+  $("#aiBtn").disabled = false;
+};
+
+/* =================== TEMAS DO SUPORTE =================== */
+let db = null, assets = null, userCap = null, canWrite = false, booted = false;
+const CRM = "CRMPhone";
+const TQ = "134,135,2";
+const PANEL_URL = "https://claude.ai/artifact/No5KCr6Ry2tceJZyGR1cuV#temas";
+const MODS = {estoque_compras:"Estoque e compras", fiscal:"Fiscal", crm_phone:"CRM Phone", sem_modulo:"Sem módulo", vendas_pdv:"Vendas e PDV", relatorios:"Relatórios", financeiro:"Financeiro", configuracoes_acesso:"Configurações e acesso", assinatura:"Assinatura", app:"App", cadastros:"Cadastros", ordem_servico:"Ordem de serviço"};
+const T = { mode:"dia", day:null, week:null, sector:"all", doc:null, ins:null, insErr:null, unsub:null, busy:false, entered:false, banner:false, editIdx:null, upIdx:null };
+const tFrom = () => T.mode==="dia" ? T.day : T.week;
+const tTo = () => T.mode==="dia" ? T.day : addDays(T.week, 6);
+const tPath = () => T.mode==="dia" ? `temas/dia/dias/${T.day}` : `temas/semana/semanas/${T.week}`;
+const pctf = x => x==null ? "–" : Math.round(x*100) + "%";
+const brY = iso => br(iso) + "/" + iso.slice(0,4);
+const periodLabel = () => T.mode==="dia" ? `${WD[new Date(T.day+"T12:00:00Z").getUTCDay()]} ${brY(T.day)}` : `semana de ${br(T.week)} a ${brY(addDays(T.week,6))}`;
+const ICON_PLAY = `<svg viewBox="0 0 10 12" fill="currentColor"><path d="M0 0l10 6-10 6z"/></svg>`;
+const ICON_DOC = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h7"/></svg>`;
+
+/* ---- routing ---- */
+function setTab(t){
+  document.body.dataset.tab = t;
+  $("#viewCalls").hidden = t !== "calls"; $("#viewTemas").hidden = t !== "temas";
+  document.querySelectorAll(".tab").forEach(a => a.setAttribute("aria-current", a.dataset.tab === t ? "page" : "false"));
+  $("#bandLabel").textContent = t==="temas" ? "CRM Phone · Suporte e CRM · leitura das conversas" : "Customer Center · Reuniões · Call de CRM";
+  $("#pageTitle").textContent = t==="temas" ? "Temas do suporte" : "Calls de CRM";
+  $("#pageSub").textContent = t==="temas" ? "O que os clientes mais chamaram para resolver, por dia e por semana" : "Terças 15h e quintas 16h · anfitrião Ian Tupinambá";
+  if (t==="temas" && booted) enterTemas();
+}
+function route(){ setTab(location.hash === "#temas" ? "temas" : "calls"); }
+window.addEventListener("hashchange", route);
+
+/* ---- period controls ---- */
+function initTemasControls(){
+  const today = spToday(), ws = weekStart(today);
+  const day = $("#tDay"); day.max = today; day.value = today; T.day = today;
+  const opts = []; for (let i=0;i<8;i++){ const w = addDays(ws, -7*i); opts.push(`<option value="${w}">${br(w)} a ${br(addDays(w,6))}${i===0?" (em andamento)":""}</option>`); }
+  $("#tWeek").innerHTML = opts.join(""); T.week = addDays(ws, -7); $("#tWeek").value = T.week;
+  day.onchange = () => { if (day.value){ T.day = day.value > today ? today : day.value; loadPeriod(); } };
+  $("#tWeek").onchange = e => { T.week = e.target.value; loadPeriod(); };
+  document.querySelectorAll("[data-tm]").forEach(b => b.onclick = () => setMode(b.dataset.tm));
+  document.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { T.sector = b.dataset.ts; document.querySelectorAll("[data-ts]").forEach(x => x.setAttribute("aria-pressed", String(x===b))); renderTemas(); });
+}
+function setMode(m){
+  T.mode = m; document.querySelectorAll("[data-tm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.tm===m)));
+  $("#tDay").hidden = m!=="dia"; $("#tWeek").hidden = m!=="semana"; loadPeriod();
+}
+async function enterTemas(){
+  if (T.entered) return; T.entered = true;
+  initTemasControls(); loadPeriod(); checkWeekBanner();
+}
+
+/* ---- load ---- */
+function loadPeriod(){
+  if (T.unsub){ try { T.unsub(); } catch {} T.unsub = null; }
+  T.doc = null; T.ins = null; T.insErr = null; T.docState = db ? "loading" : "none";
+  $("#tRank").innerHTML = `<div class="skel" style="height:220px"></div>`; $("#tFaqCard").hidden = T.mode !== "semana";
+  $("#tFaq").innerHTML = `<div class="skel" style="height:80px"></div>`;
+  renderTemas();
+  const key = tPath();
+  if (db){
+    let first = true; const timer = setTimeout(() => { if (first){ first=false; T.docState="slow"; renderTemas(); } }, 10000);
+    try {
+      T.unsub = db.doc(key).onSnapshot(s => { if (tPath()!==key) return; if (!s.metadata.fromCache){ clearTimeout(timer); first=false; } T.docState = "ok"; T.doc = s.exists ? s.data() : null; renderTemas(); },
+        e => { clearTimeout(timer); T.docState = "err"; renderTemas(); });
+    } catch { T.docState = "err"; }
+  } else T.docState = "none";
+  if (mcp){
+    const f = tFrom(), t = tTo();
+    call(CC, "atendimento_get_conversation_insights", {from:f, to:t, queueIds:TQ})
+      .then(p => { if (tFrom()===f && tTo()===t){ T.ins = p; renderTemas(); } })
+      .catch(e => { if (tFrom()===f){ T.insErr = e; renderTemas(); } });
+  }
+}
+async function checkWeekBanner(){
+  if (!db || !canWrite || !sample) return;
+  const lw = addDays(weekStart(spToday()), -7);
+  try {
+    const s = await db.doc(`temas/semana/semanas/${lw}`).get();
+    if (s.exists) return;
+    const b = $("#tBanner"); b.hidden = false; b.className = "banner";
+    b.innerHTML = `<div class="row sp"><span><b>A semana de ${br(lw)} a ${br(addDays(lw,6))} ainda não foi gerada.</b> Gere o ranking da semana e as 10 perguntas para mandar ao time.</span><button type="button" class="small primary" id="bannerGo">Gerar agora</button></div>`;
+    $("#bannerGo").onclick = () => { b.hidden = true; T.week = lw; $("#tWeek").value = lw; setMode("semana"); generate(); };
+  } catch {}
+}
+
+/* ---- render ---- */
+const CRM_RX = /\bcrm\b|whats|qr ?code|fila|conex|atendente|kanban|disparo|chatbot|etiqueta|\btags?\b|luna|instagram|resposta r[aá]pida|campanha/i;
+const prodOf = x => x.prod || (CRM_RX.test((x.name||x.q||"") + " " + (x.tema||"")) ? "crm" : "mp");
+const PROD_LABEL = {crm:"CRM Phone", mp:"Sistema Mercado Phone", outro:"Assinatura e outros"};
+function secN(th){ return T.sector==="all" ? th.n : (prodOf(th)===T.sector ? th.n : 0); }
+function totalsOf(convs){
+  const t = {}; for (const k of ["all","crm","mp","outro"]){ const cs = k==="all" ? convs : convs.filter(c => (c.pd||"mp")===k); const dec = cs.filter(c=>c.r==="sim"||c.r==="nao");
+    t[k] = { n:cs.length, res: dec.length ? dec.filter(c=>c.r==="sim").length/dec.length : null, neg: cs.length ? cs.filter(c=>c.neg).length/cs.length : null }; }
+  return t;
+}
+function renderTemas(){
+  if (!T.entered) return;
+  renderTKpis(); renderTMods(); renderRank(); if (T.mode==="semana") renderFaq();
+}
+function renderTKpis(){
+  const el = $("#tKpis");
+  if (booted && !mcp){ el.innerHTML = `<div class="banner" style="grid-column:1/-1">Abra este painel no claude.ai, com acesso ao Customer (CC) e ao CRM Phone, para ver os temas ao vivo.</div>`; $("#tMods").innerHTML = `<div class="muted">Sem conexão.</div>`; return; }
+  if (T.insErr){ el.innerHTML = `<div class="banner bad" style="grid-column:1/-1">${esc(errText({...T.insErr, server:"Customer (CC)"}))}</div>`; return; }
+  if (!T.ins){ el.innerHTML = Array.from({length:5},()=>`<div class="tk"><div class="skel" style="height:44px"></div></div>`).join(""); return; }
+  const I = T.ins, tt = T.doc && T.doc.totals ? T.doc.totals[T.sector] : null;
+  const sub = T.sector==="all" ? "" : " · " + PROD_LABEL[T.sector];
+  const n = tt ? tt.n : I.coverage?.analyzed || 0, res = tt ? tt.res : I.resolvedPct, neg = tt ? tt.neg : I.negativePct;
+  const src = tt ? "lido nas mensagens do CRM" + sub : (T.sector==="all" ? "leitura do Customer" : "geral (gere o ranking para separar por assunto)");
+  const items = [["Conversas", String(n), (T.mode==="dia" && T.day===spToday() ? "parcial · " : "") + src], ["Resolvidas", pctf(res), "entre as com desfecho"], ["Clientes insatisfeitos", pctf(neg), tt ? "irritação na conversa" : "sentimento negativo"],
+    ["Reclamações", String(I.flags?.explicitComplaint ?? 0), "todas as filas · Customer"], ["Problema recorrente", String(I.flags?.recurringProblem ?? 0), `${I.flags?.askedCancel ?? 0} pediram cancelamento · Customer`]];
+  el.innerHTML = items.map(([l,v,d],i) => `<div class="tk rise" style="animation-delay:${i*.04}s"><span class="label">${l}</span><span class="v">${esc(v)}</span><span class="d">${esc(d)}</span></div>`).join("");
+}
+function renderTMods(){
+  if (T.insErr){ $("#tMods").innerHTML = `<div class="muted">Indisponível agora.</div>`; $("#tFlags").innerHTML = ""; return; }
+  if (!T.ins) return;
+  const mods = (T.ins.modules||[]).filter(m => m.count>0), max = Math.max(1, ...mods.map(m=>m.count));
+  $("#tMods").innerHTML = mods.length ? mods.map(m => `<div class="hb"><span>${esc(MODS[m.key]||m.key)}</span><span class="track"><span style="width:0%;background:var(--accent)" data-w="${m.count/max*100}"></span></span><span class="num muted">${m.count}</span></div>`).join("") : `<div class="muted">Nenhuma conversa lida nesse período.</div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll("#tMods .track span").forEach(s=>s.style.width=s.dataset.w+"%")));
+  const cats = (T.ins.categories||[]).filter(c => c.category!=="inclassificavel").slice(0,5);
+  $("#tFlags").innerHTML = cats.map(c => `<span class="chip ${c.negativePct>.15?"bad":"info"}" title="${Math.round(c.negativePct*100)}% negativas">${esc(c.category.replace(/_/g," "))} · ${c.total}</span>`).join("");
+}
+function renderRank(){
+  const d = T.doc, acts = $("#tRankActs");
+  $("#tRankTitle").textContent = T.mode==="dia" ? "Temas mais conversados no dia" : "Temas mais abordados na semana";
+  const genBtn = (lab, cls="") => canWrite && sample && mcp ? `<button type="button" class="small ${cls}" data-gen="1">${lab}</button>` : "";
+  if (!d){
+    $("#tRankSub").textContent = periodLabel();
+    acts.innerHTML = "";
+    if (T.docState === "loading"){ $("#tRank").innerHTML = `<div class="skel" style="height:220px"></div>`; return; }
+    $("#tRank").innerHTML = `<div class="cta"><b>Ranking ainda não gerado</b><span class="muted">${canWrite && sample ? `A IA lê as mensagens de cada conversa de ${esc(periodLabel())} no CRM Phone, entende o que o cliente precisava e agrupa por tema${T.mode==="semana"?", depois monta as 10 perguntas da semana":""}. Leva ${T.mode==="semana"?"de 3 a 8 minutos (os dias já lidos são reaproveitados)":"cerca de 1 minuto"}.` : "Quem cuida do painel gera o ranking. Enquanto isso, veja os módulos ao lado."}</span>${genBtn(T.mode==="semana"?"Gerar ranking e perguntas":"Gerar ranking do dia","primary")}</div>`;
+    if (T.docState==="slow") $("#tRank").insertAdjacentHTML("afterbegin", `<div class="banner" style="margin-bottom:8px">Ainda não consegui ler os rankings salvos. Eles aparecem assim que a conexão responder.</div>`);
+    if (T.mode==="semana") $("#tFaq").innerHTML = `<div class="empty">As perguntas aparecem aqui depois de gerar o ranking da semana.</div>`;
+    return;
+  }
+  const at = d.generatedAt ? new Date(d.generatedAt) : null;
+  $("#tRankSub").textContent = `${periodLabel()} · ${d.read ?? d.total} conversas lidas no CRM${at?` · gerado em ${at.toLocaleDateString("pt-BR")} às ${at.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"})}`:""}`;
+  acts.innerHTML = `<button type="button" class="small" id="tCopyRank">Copiar ranking</button>${genBtn("Gerar de novo")}`;
+  if (d.source !== "crm") $("#tRankSub").textContent += " · versão antiga, feita com os temas do Customer. Gere de novo para ler as mensagens do CRM.";
+  else if (d.v !== 2 && T.sector !== "all") $("#tRankSub").textContent += " · este ranking ainda não separa por assunto (CRM ou sistema). Gere de novo para o filtro ficar exato.";
+  const th = (d.themes||[]).map(x => ({...x, k: secN(x)})).filter(x => x.k>0).sort((a,b)=>b.k-a.k);
+  const max = Math.max(1, ...th.map(x=>x.k));
+  $("#tRank").innerHTML = th.length ? `<div class="rank">${th.map((x,i) => { const rs = x.res==null ? "" : `${Math.round(x.res*100)}% resolvidas`;
+    return `<details class="rk rise" style="animation-delay:${Math.min(i,10)*.03}s"><summary><span class="pos">${i+1}</span>
+      <div class="nm">${esc(x.name)}${x.neg>0?` <span class="chip bad">${x.neg} insatisfeito(s)</span>`:""}<div class="tr"><span style="width:0%;background:var(--accent)" data-w="${x.k/max*100}"></span></div></div>
+      <span class="cnt">${x.k}<small>${rs}</small></span></summary>
+      <div class="ex">${x.desc?`<div class="muted">${esc(x.desc)}</div>`:""}${(x.ex||[]).map(e => `<div>• ${esc(e.t)} ${e.u?`<a href="${esc(e.u)}" target="_blank" rel="noopener">abrir conversa</a>`:""}${e.r==="nao"?` <span class="chip bad">não resolvido</span>`:""}</div>`).join("")}</div></details>`; }).join("")}</div>` : `<div class="empty">Nenhum tema sobre esse assunto no período.</div>`;
+  requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll("#tRank .tr span").forEach(s=>s.style.width=s.dataset.w+"%")));
+}
+function renderFaq(){
+  const d = T.doc; if (!d) return;
+  const faq = d.faq || [];
+  $("#tFaqActs").innerHTML = faq.length ? `<button type="button" class="small primary" id="tCopyTeam">Copiar para a equipe</button>${downloads?`<button type="button" class="small" id="tSlides">Exportar slides</button>`:""}` : "";
+  if (!faq.length){ $("#tFaq").innerHTML = `<div class="empty">Este ranking foi gerado sem as perguntas. ${canWrite?"Clique em Gerar de novo para montar as 10 perguntas.":""}</div>`; return; }
+  const shown = faq.map((f,i) => [f,i]).filter(([f]) => T.sector==="all" || prodOf(f)===T.sector);
+  if (!shown.length){ $("#tFaq").innerHTML = `<div class="empty">Nenhuma das 10 perguntas da semana é sobre ${esc(PROD_LABEL[T.sector])}.</div>`; return; }
+  $("#tFaq").innerHTML = shown.map(([f,i]) => {
+    const vids = (f.academy||[]), hasVid = vids.some(a=>a.kind==="video");
+    return `<details class="faq rise" data-i="${i}" ${i===0?"open":""} style="animation-delay:${i*.04}s">
+      <summary><span class="frank">${i+1}</span>
+        <div class="fq"><b>${esc(f.q)}</b><div class="row" style="gap:6px"><span class="chip info">${f.n} cliente(s)</span><span class="chip ${prodOf(f)==="crm"?"warn":""}">${esc(PROD_LABEL[prodOf(f)]||"")}</span>${f.tema?`<span class="chip">${esc(f.tema)}</span>`:""}${hasVid?`<span class="chip ok">tem vídeo</span>`:vids.length?`<span class="chip ok">tem guia</span>`:""}${(f.imgs||[]).length?`<span class="chip">${f.imgs.length} print(s)</span>`:""}</div></div>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="fbody">
+        <div>
+          ${f.resposta?`<p class="lead">${esc(f.resposta)}</p>`:""}
+          ${(f.passos||[]).length?`<div class="label">Passo a passo · clique para marcar</div><ol class="steps">${f.passos.map(s=>`<li><button type="button" class="stp" aria-pressed="false"><span class="ck"></span><span>${esc(s)}</span></button></li>`).join("")}</ol>`:""}
+          ${f.dica?`<div class="tip2"><b>Dica:</b> ${esc(f.dica)}</div>`:""}
+          <div class="row"><button type="button" class="small" data-fcopy="${i}">Copiar resposta</button>${canWrite?`<button type="button" class="small" data-fedit="${i}">Editar</button>${assets?`<button type="button" class="small" data-fup="${i}">Adicionar print</button>`:""}`:""}</div>
+        </div>
+        <div>
+          <div class="label">Vídeos e guias do MP Academy</div>
+          ${vids.length ? vids.map(a=>`<a class="media" href="${esc(a.url)}" target="_blank" rel="noopener"><span class="ic2 ${a.kind==="video"?"":"g"}">${a.kind==="video"?ICON_PLAY:ICON_DOC}</span><span><b>${esc(a.title)}</b><span class="meta">${a.kind==="video"?"Vídeo":"Guia passo a passo"} · ${esc(a.module||"MP Academy")}</span></span></a>`).join("") : `<div class="muted" style="font-size:13px">Nenhuma aula do Academy cobre este tema ainda. Vale sugerir ao N2.</div>`}
+          <div class="label">Prints</div>
+          ${(f.imgs||[]).length?`<div class="gal">${f.imgs.map(m=>`<button type="button" data-big="${esc(m.url)}" aria-label="Ampliar print"><img src="${esc(m.url)}" alt="Print de ${esc(f.q)}" loading="lazy"></button>`).join("")}</div>`:""}
+          ${(f.prints||[]).length?`<div class="links">${f.prints.map((u,j)=>`<a href="${esc(u)}" target="_blank" rel="noopener">Print enviado pelo suporte ${j+1} ↗</a>`).join("")}</div>`:""}
+          ${!(f.imgs||[]).length && !(f.prints||[]).length ? `<div class="muted" style="font-size:13px">${canWrite&&assets?"Use Adicionar print para colocar a tela de como resolver.":"Sem prints ainda."}</div>`:""}
+          <div class="label">Conversas reais</div>
+          <div class="links">${(f.casos||[]).map(c=>`<a href="${esc(c.u)}" target="_blank" rel="noopener">${esc(c.t)} ↗</a>`).join("") || `<span class="muted">–</span>`}</div>
+        </div>
+      </div></details>`; }).join("");
+}
+
+/* ---- interactions ---- */
+document.addEventListener("click", async e => {
+  if (e.target.closest("[data-gen]")){ generate(); return; }
+  const stp = e.target.closest(".stp"); if (stp){ stp.setAttribute("aria-pressed", String(stp.getAttribute("aria-pressed")!=="true")); return; }
+  const big = e.target.closest("[data-big]"); if (big){ $("#imgBig").src = big.dataset.big; $("#imgDlg").showModal(); return; }
+  const fc = e.target.closest("[data-fcopy]"); if (fc){ copyText(faqText(T.doc.faq[+fc.dataset.fcopy], false), "Resposta copiada"); return; }
+  const fe = e.target.closest("[data-fedit]"); if (fe){ openFaqEdit(+fe.dataset.fedit); return; }
+  const fu = e.target.closest("[data-fup]"); if (fu){ T.upIdx = +fu.dataset.fup; $("#printInput").value = ""; $("#printInput").click(); return; }
+  if (e.target.closest("#tCopyRank")){ copyText(rankText(), "Ranking copiado"); return; }
+  if (e.target.closest("#tCopyTeam")){ copyText(teamText(), "Material da semana copiado"); return; }
+  if (e.target.closest("#tSlides")){ exportWeekSlides(); return; }
+});
+$("#imgClose").onclick = () => $("#imgDlg").close();
+$("#genClose").onclick = () => $("#genDlg").close();
+async function copyText(txt, ok){
+  try { await navigator.clipboard.writeText(txt); toast("✓ " + ok); }
+  catch {
+    const ta = $("#dayText"); $("#dayDlg").showModal(); $("#daySel").innerHTML = `<option>Texto para copiar</option>`; $("#dayAi").hidden = true; $("#dayNote").textContent = "Não consegui copiar sozinho. Selecione o texto e use Ctrl+C (ou Cmd+C).";
+    ta.value = txt; ta.focus(); ta.select();
+  }
+}
+function rankText(){
+  const d = T.doc, th = (d.themes||[]).map(x=>({...x,k:secN(x)})).filter(x=>x.k>0).sort((a,b)=>b.k-a.k).slice(0,10);
+  const L = [`*Temas do suporte · ${periodLabel()}*`, `${d.total} conversas agrupadas${T.sector!=="all"?` · setor ${T.sector}`:""}`, ""];
+  th.forEach((x,i) => L.push(`${i+1}. ${x.name} – ${x.k}${x.res!=null?` (${Math.round(x.res*100)}% resolvidas)`:""}`));
+  L.push("", "Painel: " + PANEL_URL); return L.join("\n");
+}
+function faqText(f, n){
+  const L = [n ? `*${n}. ${f.q}* (${f.n} clientes)` : `*${f.q}*`];
+  if (f.resposta) L.push(f.resposta);
+  (f.passos||[]).forEach((s,j) => L.push(`${j+1}) ${s}`));
+  if (f.dica) L.push(`Dica: ${f.dica}`);
+  (f.academy||[]).forEach(a => L.push(`${a.kind==="video"?"Vídeo":"Guia"}: ${a.title} – ${a.url}`));
+  return L.join("\n");
+}
+function teamText(){
+  const d = T.doc, L = [`*Suporte · ${periodLabel()}*`, `${d.total} conversas das filas de Suporte e CRM`, "", "*Temas mais abordados*"];
+  (d.themes||[]).slice().sort((a,b)=>b.n-a.n).slice(0,10).forEach((x,i) => L.push(`${i+1}. ${x.name} – ${x.n}`));
+  L.push("", "*As 10 perguntas da semana e como resolver*", "");
+  (d.faq||[]).forEach((f,i) => { L.push(faqText(f, i+1), ""); });
+  L.push("Prints e conversas de exemplo no painel: " + PANEL_URL); return L.join("\n");
+}
+
+/* ---- edit and prints ---- */
+function openFaqEdit(i){
+  const f = T.doc.faq[i]; T.editIdx = i;
+  $("#fqQ").value = f.q || ""; $("#fqR").value = f.resposta || ""; $("#fqP").value = (f.passos||[]).join("\n"); $("#fqD").value = f.dica || "";
+  $("#faqDlg").showModal();
+}
+$("#fqCancel").onclick = () => $("#faqDlg").close();
+$("#fqSave").onclick = async () => {
+  const i = T.editIdx, faq = JSON.parse(JSON.stringify(T.doc.faq));
+  Object.assign(faq[i], { q: $("#fqQ").value.trim() || faq[i].q, resposta: $("#fqR").value.trim(), passos: $("#fqP").value.split("\n").map(s=>s.trim()).filter(Boolean), dica: $("#fqD").value.trim(), editado: true });
+  $("#fqSave").disabled = true;
+  try { await saveFaq(faq); $("#faqDlg").close(); toast("✓ Resposta salva"); }
+  catch(e){ toast("Não consegui salvar. Tente de novo."); }
+  $("#fqSave").disabled = false;
+};
+async function saveFaq(faq){
+  if (db){ await db.doc(tPath()).update({faq}); } else { T.doc = {...T.doc, faq}; renderTemas(); }
+}
+$("#printInput").onchange = async e => {
+  const file = e.target.files && e.target.files[0]; if (!file || T.upIdx==null || !assets) return;
+  toast("Enviando print…");
+  try {
+    const r = await assets.upload(file);
+    const faq = JSON.parse(JSON.stringify(T.doc.faq)); faq[T.upIdx].imgs = [...(faq[T.upIdx].imgs||[]), {id:r.id, url:r.url}];
+    await saveFaq(faq); toast("✓ Print adicionado");
+  } catch(err){ toast(err && err.code==="too_large" ? "Imagem grande demais" : "Não consegui enviar o print"); }
+};
+
+/* ---- generation: reads the messages in the CRM Phone ---- */
+const GEN_STEPS = {
+  dia: ["Listando as conversas do dia nas filas", "Lendo as mensagens no CRM Phone", "Entendendo o pedido de cada cliente", "Agrupando por tema", "Salvando o ranking"],
+  semana: ["Lendo as conversas de cada dia no CRM Phone", "Agrupando a semana por tema e achando as 10 perguntas", "Abrindo conversas resolvidas para ver como o time respondeu", "Buscando vídeos e guias no MP Academy", "Escrevendo as respostas", "Salvando para o time"] };
+function gstep(i, st, note){ const li = $("#genSteps").children[i]; if (!li) return; li.className = st; if (note!=null) li.querySelector("small").textContent = note; }
+function cleanJsonList(arr, n){ return [...new Set((Array.isArray(arr)?arr:[]).map(Number).filter(x => Number.isInteger(x) && x>=0 && x<n))]; }
+async function pool(items, n, fn, onDone){
+  let next = 0, done = 0; const out = new Array(items.length);
+  await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => {
+    while (next < items.length){ const k = next++; try { out[k] = await fn(items[k], k); } catch { out[k] = null; } done++; onDone && onDone(done); }
+  }));
+  return out;
+}
+const clip = (s, n) => { s = String(s||"").replace(/\s+/g," ").trim(); return s.length > n ? s.slice(0, n-1) + "…" : s; };
+/* one conversation (protocol) read from the CRM Phone */
+async function readConversation(id){
+  const pm = await call(CRM, "obter_mensagens_do_protocolo", {id});
+  const msgs = (pm && pm.messages) || [];
+  const cli = msgs.filter(x => !x.fromMe && x.body && x.body !== "-" && (x.mediaType==="conversation" || x.mediaType==="extendedTextMessage")).map(x => x.body).join(" / ");
+  const esc_ = msgs.find(x => x.mediaType==="internal" && /IA ESCALADO/.test(x.body||""));
+  let luna = ""; if (esc_){ const a = esc_.body.match(/\*\*Necessidade\*\*:\s*([^\n]+)/), b = esc_.body.match(/\*\*Problema\*\*:\s*([^\n]+)/); luna = [a&&a[1], b&&b[1]].filter(Boolean).join(" "); }
+  const team = msgs.filter(x => x.fromMe && x.userId && x.mediaType==="conversation" && x.body).map(x => String(x.body).replace(/^\*[^*\n]+:\*\s*/,"").trim())
+    .filter(t => t && !/encerramos nosso atendimento|^(bom dia|boa tarde|boa noite|ol[aá])[,!. ]*(tudo bem\??)?$/i.test(t));
+  const media = msgs.filter(x => !x.fromMe && ["audio","ptt","image","video","document"].includes(x.mediaType)).length;
+  const prints = msgs.filter(x => x.fromMe && x.userId && x.mediaType==="image" && x.mediaUrl).map(x => x.mediaUrl);
+  return { cli, luna, team, media, prints };
+}
+/* one day: list in the queues, read every conversation in the CRM, summarize and group */
+async function buildDay(day, prog){
+  prog("list");
+  const p = await call(CC, "atendimento_list_protocols", {from:day, to:day, queueIds:TQ, limit:100, all_pages:true});
+  const idx = ((p && p.data) || []).filter(r => r.protocolId && (r.messagesCustomer == null || r.messagesCustomer > 0));
+  prog("listed", idx.length);
+  if (!idx.length) return { period:"dia", from:day, to:day, total:0, read:0, themes:[], convs:[], totals:totalsOf([]), generatedAt:new Date().toISOString(), source:"crm", v:2, queues:TQ };
+  const reads = await pool(idx, 5, r => readConversation(r.protocolId), d => prog("read", d, idx.length));
+  const rows = idx.map((r,i) => ({ id:r.protocolId, u:r.crmUrl||"", s:(r.category||r.sector)==="CRM"?"CRM":"Suporte", m:reads[i] })).filter(x => x.m && (x.m.cli || x.m.luna));
+  prog("readDone", rows.length, idx.length);
+  // pass A: what each client needed (chunks)
+  const convs = [];
+  for (let a = 0; a < rows.length; a += 70){
+    const part = rows.slice(a, a+70);
+    prog("sum", a, rows.length);
+    const lines = part.map((r,k) => `${k}|${r.s}|cliente: ${clip(r.m.cli, 420)}${r.m.media?` (+${r.m.media} áudio/foto/arquivo)`:""}${r.m.luna?` | resumo da Luna: ${clip(r.m.luna, 220)}`:""}${r.m.team.length?` | time: ${clip(r.m.team.join(" / "), 260)}`:""}`).join("\n");
+    const out = await sample.json(`Você lê conversas de WhatsApp do suporte da Mercado Phone (ERP para lojas de celular e o CRM Phone, atendimento por WhatsApp). Cada linha é uma conversa: índice|setor|o que o cliente escreveu | resumo da assistente Luna | o que o time respondeu.
+Para cada conversa devolva:
+"p": o que o cliente precisava resolver, em até 14 palavras, específico e com o termo que o cliente usa (ex.: "Erro 5023 ao emitir NFC-e", "Conectar WhatsApp no CRM pelo QR Code"); use "Sem pedido claro" quando só houver saudação ou nada de conteúdo;
+"r": "sim" se o time resolveu, "nao" se não resolveu ou ficou pendente, "sem_retorno" se o cliente parou de responder, "indefinido" se não dá para saber;
+"neg": 1 se o cliente demonstrou irritação ou insatisfação, senão 0;
+"prod": sobre qual produto é o pedido, pelo CONTEÚDO e não pela fila: "crm" para o CRM Phone (WhatsApp conectado, QR Code, conexões, filas, atendentes/usuários do CRM, etiquetas, Kanban, disparos, chatbot, Luna, Instagram, respostas rápidas); "mp" para o sistema Mercado Phone (ERP: vendas/PDV, estoque, produtos, nota fiscal, ordem de serviço, financeiro, relatórios, usuários do sistema, app); "outro" para assinatura, cobrança, contratação ou cancelamento.
+Responda só com JSON: {"convs":[{"i":0,"p":"...","r":"sim","neg":0,"prod":"mp"}]}
+
+${lines}`, { modelTier:"default", cache:false });
+    const by = {}; ((out && out.convs) || []).forEach(c => by[+c.i] = c);
+    part.forEach((r,k) => { const c = by[k] || {}; convs.push({ id:r.id, u:r.u, s:r.s, p:clip(c.p || "Sem pedido claro", 140), r:["sim","nao","sem_retorno"].includes(c.r) ? c.r : "indefinido", neg: c.neg ? 1 : 0, pd: ["crm","mp","outro"].includes(c.prod) ? c.prod : "mp", pr: r.m.prints.slice(0,2) }); });
+  }
+  prog("sumDone", convs.length);
+  // pass B: themes of the day
+  const useful = convs.map((c,i) => [c,i]).filter(([c]) => !/^sem pedido claro/i.test(c.p));
+  prog("group");
+  const themes = useful.length ? await clusterThemes(convs, useful, 10, false).then(o => o.themes) : [];
+  prog("groupDone", themes.length);
+  return { period:"dia", from:day, to:day, total:idx.length, read:rows.length, themes, convs, totals:totalsOf(convs), generatedAt:new Date().toISOString(), source:"crm", v:2, queues:TQ };
+}
+function majority(cs){ const k = {}; cs.forEach(c => { const p = c.pd || "mp"; k[p] = (k[p]||0)+1; }); return Object.keys(k).sort((a,b)=>k[b]-k[a])[0] || "mp"; }
+/* groups the clients' requests; on a week, also finds the 10 questions */
+async function clusterThemes(convs, useful, maxT, withFaq){
+  const lines = useful.map(([c,i]) => `${i}|${c.pd||"mp"}|${c.p}`).join("\n");
+  const out = await sample.json(`Abaixo, o que cada cliente precisava resolver em conversas do suporte da Mercado Phone, uma por linha: índice|produto (crm = CRM Phone, mp = sistema Mercado Phone, outro = assinatura/cobrança)|pedido do cliente.
+Agrupe em até ${maxT} TEMAS que digam o que o cliente precisava resolver, específicos o bastante para o time agir (ex.: "Erro de rejeição ao emitir NFC-e"), nunca genéricos como "Dúvida de uso". Nome com no máximo 60 caracteres. Cada índice entra em no máximo um tema. Nunca misture produtos diferentes no mesmo tema: cada tema é só de crm, só de mp ou só de outro, e cada pergunta também.${withFaq ? `
+Depois, liste as 10 PERGUNTAS que os clientes mais fizeram, escritas como o cliente perguntaria (ex.: "Como emito nota fiscal de serviço pela ordem de serviço?"), da mais frequente para a menos frequente, com os índices das conversas sobre cada uma e de 2 a 4 palavras-chave curtas para buscar aulas de treinamento.` : ""}
+Responda só com JSON: {"themes":[{"name":"...","desc":"uma frase do que os clientes pediam","members":[0,5]}]${withFaq?`,"faq":[{"q":"...","theme":"...","members":[1,2],"keywords":["...","..."]}]`:""}}
+
+${lines}`, { modelTier: withFaq ? "complex" : "default", cache:false });
+  const themes = ((out && out.themes) || []).map(t => {
+    const m = cleanJsonList(t.members, convs.length), cs = m.map(i => convs[i]);
+    const dec = cs.filter(c => c.r==="sim" || c.r==="nao");
+    return { name:clip(t.name||"Tema", 80), desc:clip(t.desc, 200), n:m.length, prod:majority(cs), sup:cs.filter(c=>c.s!=="CRM").length, crm:cs.filter(c=>c.s==="CRM").length,
+      res: dec.length ? dec.filter(c=>c.r==="sim").length/dec.length : null, neg: cs.filter(c=>c.neg).length,
+      ex: cs.slice().sort((a,b)=>(a.r==="nao")-(b.r==="nao")).slice(0,5).map(c => ({t:c.p, u:c.u, r:c.r})) };
+  }).filter(t => t.n>0).sort((a,b) => b.n-a.n);
+  return { themes, faq: withFaq ? ((out && out.faq) || []) : [] };
+}
+function genError(e){
+  return e && (e.code==="poucas" || e.code==="vazio") ? e.message
+    : e && e.code==="invalid_json" ? "A resposta da IA veio incompleta. Tente Gerar de novo."
+    : e && e.code==="prompt_too_large" ? "O período tem conversas demais para ler de uma vez. Gere os dias separadamente e depois a semana."
+    : e && e.code==="rate_limited" ? "Muitas gerações seguidas. Tente de novo em alguns minutos."
+    : e && e.code==="not_granted" ? "A IA não está liberada nesta visualização."
+    : e && e.code==="quota_exceeded" ? "O espaço de dados do painel encheu. Me avise para limparmos os dias antigos."
+    : e && e.server ? errText(e) : errText({...e, server:"Customer ou CRM Phone"});
+}
+async function saveDoc(key, doc){ if (db) await db.doc(key).set(doc); }
+async function generate(){
+  if (T.busy || !sample || !mcp) return;
+  const isWeek = T.mode==="semana", key = tPath(), label = periodLabel();
+  T.busy = true;
+  $("#genTitle").textContent = isWeek ? `Gerando a ${label}` : `Gerando o ranking de ${label}`;
+  $("#genSteps").innerHTML = GEN_STEPS[isWeek?"semana":"dia"].map(s => `<li><span class="gi"></span><span>${s}<small></small></span></li>`).join("");
+  $("#genErr").hidden = true; $("#genClose").disabled = true; $("#genDlg").showModal();
+  let cur = 0;
+  try {
+    if (!isWeek){
+      const doc = await buildDay(T.day, (ev, a, b) => {
+        if (ev==="list"){ cur=0; gstep(0,"run"); }
+        if (ev==="listed"){ gstep(0,"ok",`${a} conversas`); cur=1; gstep(1,"run"); if (!a) gstep(1,"ok","nenhuma conversa nesse dia"); }
+        if (ev==="read") gstep(1,"run",`${a} de ${b} conversas lidas`);
+        if (ev==="readDone"){ gstep(1,"ok",`${a} de ${b} com mensagem do cliente`); cur=2; gstep(2,"run"); }
+        if (ev==="sum") gstep(2,"run",`${a} de ${b}`);
+        if (ev==="sumDone"){ gstep(2,"ok"); cur=3; gstep(3,"run"); }
+        if (ev==="groupDone") gstep(3,"ok",`${a} temas`);
+      });
+      if (!doc.total) throw {code:"poucas", message:"Nenhuma conversa com mensagem do cliente nas filas de Suporte e CRM nesse dia."};
+      cur = 4; gstep(4,"run"); await saveDoc(key, doc); if (!db){ T.doc = doc; renderTemas(); }
+      gstep(4,"ok", db ? "Salvo no painel" : "Pronto (não foi possível salvar para os outros)");
+    } else {
+      // 1. every day of the week, read from the CRM (reuses days already generated)
+      gstep(0,"run");
+      const today = spToday(), days = []; for (let k=0;k<7;k++){ const d = addDays(T.week,k); if (d <= today) days.push(d); }
+      const dayDocs = [];
+      for (const [k,d] of days.entries()){
+        let dd = null;
+        if (db && d < today){ try { const s = await db.doc(`temas/dia/dias/${d}`).get(); if (s.exists && s.data().v===2 && Array.isArray(s.data().convs)) dd = s.data(); } catch {} }
+        if (!dd){
+          dd = await buildDay(d, (ev, a, b) => { const tag = `${WD[new Date(d+"T12:00:00Z").getUTCDay()]} ${br(d)} (${k+1} de ${days.length})`;
+            if (ev==="read") gstep(0,"run",`${tag}: ${a} de ${b} conversas lidas`);
+            if (ev==="sum") gstep(0,"run",`${tag}: entendendo os pedidos ${a} de ${b}`);
+            if (ev==="group") gstep(0,"run",`${tag}: agrupando o dia`); });
+          if (dd.total) await saveDoc(`temas/dia/dias/${d}`, dd).catch(()=>{});
+        } else gstep(0,"run",`${br(d)} já estava lido`);
+        dayDocs.push(dd);
+      }
+      const convs = dayDocs.flatMap(d => d.convs || []), total = dayDocs.reduce((s,d)=>s+(d.total||0),0);
+      if (convs.length < 5) throw {code:"poucas", message:"Poucas conversas na semana para montar o ranking."};
+      gstep(0,"ok",`${convs.length} conversas lidas em ${days.length} dia(s)`);
+      // 2. themes + 10 questions
+      cur = 1; gstep(1,"run");
+      const useful = convs.map((c,i) => [c,i]).filter(([c]) => !/^sem pedido claro/i.test(c.p));
+      const cl = await clusterThemes(convs, useful, 15, true);
+      if (!cl.themes.length) throw {code:"vazio", message:"A IA não conseguiu agrupar as conversas. Tente Gerar de novo."};
+      gstep(1,"ok",`${cl.themes.length} temas`);
+      const faqIn = cl.faq.slice(0,10).map(f => ({ q:clip(f.q,200), tema:clip(f.theme,80), m:cleanJsonList(f.members, convs.length), kw:(Array.isArray(f.keywords)?f.keywords:[]).map(String).slice(0,4) })).filter(f => f.q).sort((a,b)=>b.m.length-a.m.length);
+      // 3. how the team answered (full conversations in the CRM)
+      cur = 2; gstep(2,"run"); let opened = 0;
+      for (const [k,f] of faqIn.entries()){
+        const pick = f.m.map(i => convs[i]).sort((a,b) => (b.r==="sim")-(a.r==="sim")).slice(0,2);
+        f.conv = []; f.prints = [];
+        for (const c of pick){
+          try { const m = await readConversation(c.id); if (m.team.length) f.conv.push({client:clip(m.cli,400), team:clip(m.team.join("\n"),1800)}); f.prints.push(...m.prints.slice(0,2)); opened++; } catch {}
+        }
+        gstep(2,"run",`${k+1} de ${faqIn.length} perguntas · ${opened} conversas abertas`);
+      }
+      gstep(2,"ok",`${opened} conversas abertas`);
+      // 4. academy
+      cur = 3; gstep(3,"run"); const seen = {};
+      for (const f of faqIn){
+        f.cands = [];
+        for (const q of (f.kw.length ? f.kw : [f.tema]).slice(0,3)){
+          try { const a = await call(CC, "academy_search_lessons", {q}); ((a && a.data)||[]).slice(0,4).forEach(l => { if (!f.cands.find(x=>x.id===l.id)) f.cands.push(l); }); } catch {}
+        }
+        f.cands = f.cands.slice(0,8); f.cands.forEach(l => seen[l.id] = 1);
+      }
+      gstep(3,"ok",`${Object.keys(seen).length} aulas encontradas`);
+      // 5. answers
+      cur = 4; gstep(4,"run");
+      const pack = faqIn.map((f,i) => `### Pergunta ${i}: ${f.q}
+Conversas reais (como o time respondeu):
+${f.conv.map(c=>`- Cliente: ${c.client}\n  Time: ${c.team}`).join("\n") || "(sem conversa disponível)"}
+Aulas candidatas do MP Academy:
+${f.cands.map(l=>`- id ${l.id} | ${l.title} | ${l.kind==="video"?"vídeo":"guia"} | ${clip(l.description,160)}`).join("\n") || "(nenhuma)"}`).join("\n\n");
+      const ans = await sample.json(`Você escreve a base de respostas do suporte da Mercado Phone para o time de atendimento. Para cada pergunta abaixo, escreva a resposta usando SOMENTE o que o time fez nas conversas reais e o que as aulas do MP Academy descrevem. Não invente menus, botões, prazos nem preços. Se as conversas não mostram o caminho, diga no passo que é preciso confirmar com o N2.
+Para cada pergunta devolva: "resposta" (1 a 2 frases diretas), "passos" (3 a 7 passos curtos, com o caminho de menu quando aparecer, ex.: "Fiscal > Atualizar empresa"), "dica" (uma frase útil ou vazio) e "academy" (ids das aulas candidatas que realmente ajudam, no máximo 2, ou lista vazia).
+Responda só com JSON: {"items":[{"i":0,"resposta":"...","passos":["..."],"dica":"...","academy":["id"]}]}
+
+${pack}`, { modelTier:"complex", cache:false });
+      const byI = {}; ((ans && ans.items) || []).forEach(x => byI[+x.i] = x);
+      gstep(4,"ok");
+      const doc = { period:"semana", from:T.week, to:addDays(T.week,6), total, read:convs.length, themes:cl.themes, totals:totalsOf(convs), generatedAt:new Date().toISOString(), source:"crm", v:2, queues:TQ,
+        faq: faqIn.map((f,i) => { const a = byI[i] || {};
+          return { q:f.q, tema:f.tema, n:f.m.length, prod:majority(f.m.map(i=>convs[i])), resposta:clip(a.resposta,500), passos:(Array.isArray(a.passos)?a.passos:[]).map(s=>clip(s,300)).slice(0,8), dica:clip(a.dica,300),
+            academy:(Array.isArray(a.academy)?a.academy:[]).map(id => f.cands.find(l => l.id===id)).filter(Boolean).slice(0,2).map(l => ({title:l.title, url:l.url, kind:l.kind, module:l.moduleTitle})),
+            prints:[...new Set(f.prints)].slice(0,3), imgs:[], casos:f.m.slice(0,4).map(i => ({t:convs[i].p, u:convs[i].u})).filter(c=>c.u) }; }) };
+      if (T.doc && Array.isArray(T.doc.faq)) doc.faq.forEach(f => { const old = T.doc.faq.find(o => o.q===f.q); if (old && old.imgs && old.imgs.length) f.imgs = old.imgs; });
+      cur = 5; gstep(5,"run"); await saveDoc(key, doc); if (!db){ T.doc = doc; renderTemas(); }
+      gstep(5,"ok", db ? "Salvo no painel para o time" : "Pronto (não foi possível salvar para os outros)");
+    }
+    toast(isWeek ? "✓ Semana gerada a partir das mensagens do CRM" : "✓ Ranking do dia gerado a partir das mensagens do CRM");
+    setTimeout(() => { if ($("#genDlg").open) $("#genDlg").close(); }, 1200);
+  } catch(e){
+    gstep(cur, "err"); $("#genErr").hidden = false; $("#genErr").textContent = genError(e);
+  }
+  $("#genClose").disabled = false; T.busy = false;
+}
+
+/* ---- weekly slides ---- */
+async function exportWeekSlides(){
+  const d = T.doc; if (!d || !downloads) return;
+  const btn = $("#tSlides"); btn.disabled = true; btn.innerHTML = `<span class="spin"></span> Montando`;
+  try {
+    await loadPptx();
+    const pptx = new PptxGenJS(); pptx.layout = "LAYOUT_WIDE"; pptx.title = "Temas do suporte · " + periodLabel();
+    let sl = pptx.addSlide(); sl.background = {color:K.ink};
+    sl.addText("SUPORTE E CRM · TEMAS DA SEMANA", {x:0.8, y:2.2, w:11, h:0.4, fontFace:FONT, fontSize:13, bold:true, color:"8FA6BB", charSpacing:2});
+    sl.addText("Temas do suporte", {x:0.8, y:2.65, w:11, h:1.2, fontFace:FONT, fontSize:52, bold:true, color:K.white});
+    sl.addText(`${periodLabel()} · ${d.total} conversas`, {x:0.8, y:3.85, w:11, h:0.6, fontFace:FONT, fontSize:22, color:"C9D6E3"});
+    sl = slideHead(pptx, "Temas mais abordados", "Conversas das filas de Suporte e CRM agrupadas por tema");
+    const top = (d.themes||[]).slice().sort((a,b)=>a.n-b.n).slice(-10);
+    sl.addChart(pptx.ChartType.bar, [{name:"Conversas", labels: top.map(t=>t.name.length>48?t.name.slice(0,46)+"…":t.name), values: top.map(t=>t.n)}],
+      {x:0.6, y:1.4, w:12.1, h:5.5, barDir:"bar", chartColors:[K.accent], showValue:true, dataLabelFontSize:11, catAxisLabelFontSize:11, catAxisLabelFontFace:FONT, valAxisHidden:true, valGridLine:{style:"none"}, catGridLine:{style:"none"}, showLegend:false});
+    for (const [i,f] of (d.faq||[]).entries()){
+      sl = slideHead(pptx, `${i+1}. ${f.q}`, `${f.n} cliente(s)${f.tema?" · "+f.tema:""}`);
+      const img = (f.imgs||[])[0]; const w = img ? 7.4 : 12.1;
+      const parts = [];
+      if (f.resposta) parts.push({text:f.resposta, options:{fontSize:15, color:K.fg, breakLine:true}}, {text:" ", options:{fontSize:6, breakLine:true}});
+      (f.passos||[]).forEach(s => parts.push({text:s, options:{bullet:{type:"number"}, fontSize:14, color:K.fg, breakLine:true}}));
+      if (f.dica) parts.push({text:" ", options:{fontSize:6, breakLine:true}}, {text:"Dica: "+f.dica, options:{fontSize:13, color:K.warn, breakLine:true}});
+      (f.academy||[]).forEach(a => parts.push({text:`${a.kind==="video"?"Vídeo":"Guia"}: ${a.title}`, options:{fontSize:13, color:K.accent, hyperlink:{url:a.url}, breakLine:true}}));
+      sl.addText(parts.length?parts:[{text:"Sem resposta registrada.", options:{fontSize:14, color:K.muted}}], {x:0.6, y:1.5, w, h:5.4, fontFace:FONT, valign:"top", paraSpaceAfter:5});
+      if (img){ try { const b = await (await fetch(img.url)).blob(); const data = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(b); });
+        sl.addImage({data, x:8.3, y:1.6, w:4.4, h:3.3, sizing:{type:"contain", w:4.4, h:3.3}}); } catch {} }
+    }
+    const blob = await pptx.write({outputType:"blob"});
+    await downloads.save({filename:`temas-suporte_${d.from}_a_${d.to}.pptx`, data: blob});
+    toast("✓ Slides salvos");
+  } catch(e){ toast(e && e.code==="declined" ? "Download cancelado" : "Não consegui gerar os slides agora"); }
+  btn.disabled = false; btn.textContent = "Exportar slides";
+}
+
+/* ---------- boot ---------- */
+route();
+(async () => {
+  const c = window.claude;
+  mcp = c ? await c.use("mcp") : null;
+  sample = c ? await c.use("sample") : null;
+  downloads = c ? await c.use("downloads") : null;
+  db = c ? await c.use("db") : null;
+  assets = c ? await c.use("assets") : null;
+  userCap = c ? await c.use("user") : null;
+  try { canWrite = userCap ? !!(await userCap.canEdit()) : !!db; } catch { canWrite = false; }
+  booted = true;
+  if (document.body.dataset.tab === "temas") enterTemas();
+  if (!sample) $("#aiBtn").hidden = true;
+  if (!downloads) $("#slidesBtn").hidden = true;
+  if (!mcp){
+    $("#updated").textContent = "Sem conexão";
+    const b=$("#pageBanner"); b.hidden=false; b.className="banner"; b.textContent="Abra este painel no claude.ai, logado com acesso ao Customer (CC) e ao Google Drive, para ver os dados ao vivo.";
+    $("#pastList").innerHTML = `<div class="empty">Os dados aparecem quando o painel é aberto no claude.ai.</div>`;
+    ["#funnel","#alerts","#chart","#vs"].forEach(s => $(s).innerHTML = `<div class="empty">Sem conexão com o Customer</div>`);
+    $("#kpis").innerHTML = `<div class="kpi"><span class="label">Calls realizadas</span><span class="v">–</span><span class="d">sem conexão</span></div>`;
+    return;
+  }
+  load();
+})();
+})();
+</script>
+
+</body></html>

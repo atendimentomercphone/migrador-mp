@@ -12,7 +12,7 @@
 
 # Repositório
 
-Este (`atendimentomercphone/migrador-mp`) é o repositório principal do painel. O `atendimentomercphone/import_data` ficou só com o histórico e o painel Calls de CRM.
+Este (`atendimentomercphone/migrador-mp`) é o repositório principal do painel. Também guarda o painel Calls de CRM em `painel-calls-crm/` (artefato próprio; para atualizar o painel no ar é preciso republicar o artefato dele). O `atendimentomercphone/import_data` ficou só com o histórico.
 
 # Regra do projeto: manual sempre atualizado
 
