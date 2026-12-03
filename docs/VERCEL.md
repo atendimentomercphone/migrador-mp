@@ -30,6 +30,9 @@ mas falando com as funções em `api/`:
 | `ADMIN_NAMES` | Nomes (separados por vírgula) que entram como gestores, ex.: `Ian` |
 | `CC_MCP_URL` | Endereço do servidor MCP do Customer Center: o mesmo do conector "CC - Ian" em claude.ai → Configurações → Conectores. Todas as ações no CC saem em nome dessa chave |
 | `CRM_MCP_URL` | Endereço do servidor MCP do CRM Phone (o mesmo do conector "CRMPhone") |
+| `CC_MCP_TOKEN` | Chave do Customer Center, se o servidor pedir autenticação (vai como `Authorization: Bearer …`). Sem ela o CC responde 401 “Não autenticado” |
+| `CRM_MCP_TOKEN` | Chave da API do CRM Phone (`cpk_…`), enviada como `Authorization: Bearer …`. Sem ela o CRM responde “chave ausente” |
+| `CC_MCP_HEADERS` / `CRM_MCP_HEADERS` | (opcional) JSON com outros cabeçalhos que o servidor exigir, ex.: `{"X-Api-Key":"…"}` |
 | `SLACK_BOT_TOKEN` | Token `xoxb-` de um app do Slack com os escopos `channels:read`, `groups:read`, `channels:history`, `groups:history`, `chat:write`, `reactions:write`, `users:read`. Convide o bot para `#importacoes-de-dados` e `#migracoes-clientes` |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | JSON inteiro da chave de uma conta de serviço do Google Cloud com a Drive API ativada |
 | `DRIVE_ROOT_ID` | ID da pasta onde o painel cria "Mercadophone - Importações". Use uma pasta de um **Drive compartilhado** e adicione a conta de serviço como Administrador de conteúdo (conta de serviço não tem espaço próprio no Meu Drive) |

@@ -6,7 +6,7 @@ const { chromium } = require(NM + '/playwright');
 const { privateKey } = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
 const env = Object.assign({}, process.env, {
   TEAM_PASSWORD: 'senha-teste', SESSION_SECRET: 'segredo-de-teste-com-32-caracteres!!', ADMIN_NAMES: 'Ian',
-  CC_MCP_URL: 'http://localhost:4100/mcp/cc', CRM_MCP_URL: 'http://localhost:4100/mcp/crm',
+  CC_MCP_URL: 'http://localhost:4100/mcp/cc', CRM_MCP_URL: 'http://localhost:4100/mcp/crm', CC_MCP_TOKEN: 'cck_teste', CRM_MCP_TOKEN: 'cpk_teste',
   SLACK_BOT_TOKEN: 'xoxb-teste', SLACK_API_BASE: 'http://localhost:4100/slack/',
   GOOGLE_SERVICE_ACCOUNT_JSON: JSON.stringify({ client_email: 'sa@teste.iam.gserviceaccount.com', private_key: privateKey.export({ type: 'pkcs8', format: 'pem' }) }),
   GOOGLE_TOKEN_URL: 'http://localhost:4100/google/token', GOOGLE_API_BASE: 'http://localhost:4100/google', DRIVE_ROOT_ID: 'PASTA_RAIZ',

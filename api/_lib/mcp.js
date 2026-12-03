@@ -12,10 +12,11 @@ function lerSSE(texto, id) {
   return ultimo;
 }
 
-async function rpc(url, metodo, params, sessaoId, notificacao) {
+async function rpc(url, metodo, params, sessaoId, notificacao, extras) {
   const id = notificacao ? undefined : seq++;
   const headers = { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', 'MCP-Protocol-Version': '2025-06-18' };
   if (sessaoId) headers['Mcp-Session-Id'] = sessaoId;
+  Object.assign(headers, extras || {});
   const r = await fetch(url, { method: 'POST', headers, body: JSON.stringify(Object.assign({ jsonrpc: '2.0', method: metodo }, params ? { params } : {}, notificacao ? {} : { id })) });
   const sid = r.headers.get('mcp-session-id') || sessaoId;
   if (notificacao) return { sid };
@@ -28,10 +29,21 @@ async function rpc(url, metodo, params, sessaoId, notificacao) {
   return { sid, result: msg.result };
 }
 
-async function chamarFerramenta(url, nome, argumentos) {
-  const ini = await rpc(url, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'migrador-mp', version: '1.0' } });
-  await rpc(url, 'notifications/initialized', null, ini.sid, true).catch(() => {});
-  const { result } = await rpc(url, 'tools/call', { name: nome, arguments: argumentos || {} }, ini.sid);
+// Cabeçalhos de autenticação do servidor: <PREFIXO>_MCP_TOKEN vira "Authorization: Bearer <token>";
+// <PREFIXO>_MCP_HEADERS (JSON) acrescenta outros, para servidores que pedem um cabeçalho próprio.
+function cabecalhos(prefixo) {
+  const h = {};
+  const tok = process.env[prefixo + '_MCP_TOKEN'];
+  if (tok) h.Authorization = /^bearer /i.test(tok) ? tok : 'Bearer ' + tok;
+  const extra = process.env[prefixo + '_MCP_HEADERS'];
+  if (extra) { try { Object.assign(h, JSON.parse(extra)); } catch (e) { throw Object.assign(new Error(prefixo + '_MCP_HEADERS não é um JSON válido.'), { status: 500 }); } }
+  return h;
+}
+
+async function chamarFerramenta(url, nome, argumentos, extras) {
+  const ini = await rpc(url, 'initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'migrador-mp', version: '1.0' } }, null, false, extras);
+  await rpc(url, 'notifications/initialized', null, ini.sid, true, extras).catch(() => {});
+  const { result } = await rpc(url, 'tools/call', { name: nome, arguments: argumentos || {} }, ini.sid, false, extras);
   return result || {};
 }
 
@@ -50,4 +62,4 @@ function comoPayload(result) {
   return { payload, content };
 }
 
-module.exports = { chamarFerramenta, comoPayload, lerSSE };
+module.exports = { chamarFerramenta, comoPayload, lerSSE, cabecalhos };

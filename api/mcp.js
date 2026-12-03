@@ -2,7 +2,7 @@
 // Faz o papel dos conectores do claude.ai para o site na Vercel. Só passam as ferramentas que o painel
 // e o Calls de CRM usam (lista abaixo); qualquer outra é recusada.
 const { corpo, json, erro, exigirLogin, soPost } = require('./_lib/http');
-const { chamarFerramenta, comoPayload } = require('./_lib/mcp');
+const { chamarFerramenta, comoPayload, cabecalhos } = require('./_lib/mcp');
 const slack = require('./_lib/slack');
 const drive = require('./_lib/drive');
 
@@ -27,12 +27,12 @@ async function executar(server, tool, input) {
     if (!CC_DIRETAS.has(tool)) throw negado('Ferramenta do Customer Center não liberada: ' + tool);
     if (tool === 'cc_call' && !CC_VIA_CALL.has(input && input.tool)) throw negado('Rota do Customer Center não liberada: ' + (input && input.tool));
     if (!process.env.CC_MCP_URL) throw semConector('Customer Center (CC_MCP_URL)');
-    return comoPayload(await chamarFerramenta(process.env.CC_MCP_URL, tool, input));
+    return comoPayload(await chamarFerramenta(process.env.CC_MCP_URL, tool, input, cabecalhos('CC')));
   }
   if (tipo === 'crm') {
     if (!CRM.has(tool)) throw negado('Ferramenta do CRM Phone não liberada: ' + tool);
     if (!process.env.CRM_MCP_URL) throw semConector('CRM Phone (CRM_MCP_URL)');
-    return comoPayload(await chamarFerramenta(process.env.CRM_MCP_URL, tool, input));
+    return comoPayload(await chamarFerramenta(process.env.CRM_MCP_URL, tool, input, cabecalhos('CRM')));
   }
   if (tipo === 'slack') return slack.executar(tool, input);
   if (tipo === 'drive') return drive.executar(tool, input);

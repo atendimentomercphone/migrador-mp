@@ -28,6 +28,7 @@ http.createServer(async (req, res) => {
   if (url.pathname === '/log') return fim(200, LOG);
   const mm = url.pathname.match(/^\/mcp\/(cc|crm)$/);
   if (mm) {
+    if (req.headers.authorization !== 'Bearer ' + (mm[1] === 'cc' ? 'cck_teste' : 'cpk_teste')) return fim(401, { error: { code: 'UNAUTHORIZED', message: 'Não autenticado' } });
     const m = JSON.parse(b || '{}');
     if (m.method === 'initialize') { res.setHeader('Mcp-Session-Id', 'sess-' + mm[1]); return fim(200, { jsonrpc: '2.0', id: m.id, result: { protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: mm[1] } } }); }
     if (m.method === 'notifications/initialized') return fim(202, '');
