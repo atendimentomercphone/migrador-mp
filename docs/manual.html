@@ -76,7 +76,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <div class="eyebrow">Guia completo · Migração de dados</div>
 <h1>Manual do Organizador Mercadophone</h1>
 <p class="lead">Como transformar a planilha de um cliente no modelo de importação do MercadoPhone: do arquivo bruto até a importação confirmada, sem repetir os erros que já recusaram planilhas antes.</p>
-<div class="meta"><span>Versão do painel: v133</span><span>Atualizado em 03/12/2026</span><span>Prints reais do painel</span></div>
+<div class="meta"><span>Versão do painel: v134</span><span>Atualizado em 03/12/2026</span><span>Prints reais do painel</span></div>
 </header>
 
 <section id="visao">
@@ -100,6 +100,12 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <li>Na tela de boas-vindas, clique em <span class="btnx">Entrar no painel</span>.</li>
 <li>O botão <span class="btnx">Sair</span> (topo) limpa os dados da sessão neste navegador. <span class="btnx">Tema</span> alterna claro e escuro.</li>
 </ol>
+<div class="tbl"><table>
+<tr><th>Onde abrir</th><th>Como entra</th><th>Integrações</th></tr>
+<tr><td>Link do claude.ai (oficial)</td><td>Conta da Mercado Phone no claude.ai</td><td>Todas, pelo conector de cada pessoa, e Assistente IA</td></tr>
+<tr><td>Site na Vercel</td><td>Seu nome + senha da equipe (vale 7 dias; botão <span class="btnx">Sair</span> no canto)</td><td>Drive, Slack, Customer Center e CRM Phone por uma conta da equipe; sem Assistente IA; histórico próprio do site</td></tr>
+<tr><td>GitHub Pages</td><td><span class="btnx">Continuar sem login</span></td><td>Nenhuma: só processa e baixa as planilhas</td></tr>
+</table></div>
 <div class="box tip"><b>Quem vê o quê</b>Cada pessoa vê só as próprias importações. O gestor vê as de toda a equipe. Se aparecer “Acesso não autorizado”, peça a um gestor para incluir sua conta.</div>
 <figure><img src="img/01-entrada.png" alt="Tela inicial do painel" loading="lazy"><figcaption>Depois de entrar, você cai na etapa 1 (Arquivo).</figcaption></figure>
 </section>
@@ -315,6 +321,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <details><summary>Confirmei a importação, mas o pedido não foi concluído no Customer Center</summary><p>O pedido é concluído quando você confirma a <b>última</b> planilha da loja; se ainda há planilhas na fila, ele fica em <i>Em andamento</i>. O painel só conclui quando a loja veio da <a href="#cc">Fila do CC</a> e o painel foi aberto pelo link do artefato, com o conector do Customer Center conectado. Se aparecer “Não consegui concluir o pedido…”, conclua à mão no Customer Center (desfecho Concluída). Pedido que já estava encerrado conta como concluído.</p></details>
 <details><summary>O cliente não recebeu a mensagem de importação concluída</summary><p>A mensagem sai só na <b>última</b> planilha da loja e só quando a loja veio da <a href="#cc">Fila do CC</a>, com o CRM Phone conectado no claude.ai. Se a loja não tem telefone no Customer Center, aparece “Cliente não avisado no CRM”; envie pelo CRM Phone à mão. A mensagem sai uma vez por loja enquanto o painel está aberto.</p></details>
 <details><summary>A nota interna não apareceu no atendimento</summary><p>A nota é gravada logo depois da mensagem ao cliente, no mesmo ticket. Se o painel não achar o número do ticket na resposta do CRM ou o CRM recusar, a mensagem final mostra “Não consegui adicionar a nota interna”; use <span class="btnx">Copiar relatório</span> na etapa 5 e cole como comentário interno no atendimento.</p></details>
+<details><summary>No site da Vercel aparece “… não configurado neste site”</summary><p>Falta uma variável de ambiente do projeto na Vercel (por exemplo <code>SLACK_BOT_TOKEN</code> ou <code>CC_MCP_URL</code>). Quem administra o projeto confere a lista em <code>docs/VERCEL.md</code> no repositório e faz um novo deploy.</p></details>
 <details><summary>O Drive falhou ao confirmar</summary><p>Use <span class="btnx">Reenviar ao Drive</span>. A importação já fica registrada no relatório.</p></details>
 <details><summary>Planilha .xls que na verdade é HTML (valores gigantes ou erro “descricao”)</summary><p>Alguns sistemas exportam “.xls” que é uma página HTML. O painel agora lê esses arquivos como texto: “399,00” fica R$ 399,00, a quantidade “1,000000” fica 1, e uma célula de Pagamento com várias formas (“R$ 149,90 CARTÃO… R$ 149,90 CARTÃO…”) vira uma linha por forma na aba Pagamentos. Confira na Verificação a mensagem “várias formas de pagamento na mesma célula”.</p></details>
 <details><summary>Financeiro: “Valor do pagamento deve ser maior que zero” ou “Data do pagamento é obrigatória”</summary><p>O ERP considera que existe pagamento quando a linha tem forma, valor pago ou data de pagamento. O painel agora garante o conjunto: sem valor e sem data pagos, a forma é removida e o título fica em aberto; valor pago sem data usa o vencimento; data sem valor usa o valor do título. A Verificação lista cada ajuste.</p></details>
@@ -355,6 +362,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <p>Este manual é atualizado sempre que o painel muda. Última coluna indica o que mudou na documentação.</p>
 <div class="tbl"><table>
 <tr><th>Painel</th><th>Data</th><th>Mudança no painel</th></tr>
+<tr><td>v134</td><td>03/12/2026</td><td>Painel e Calls de CRM também no site da Vercel: entrada com nome + senha da equipe, integrações com Customer Center, CRM Phone, Slack e Google Drive por uma conta da equipe e histórico num banco próprio do site (GitHub Pages segue só com o processamento no navegador)</td></tr>
 <tr><td>v133</td><td>03/12/2026</td><td>Depois da mensagem ao cliente, o painel adiciona no mesmo atendimento do CRM Phone uma nota interna com o detalhe da importação: loja, sistema de origem, data e hora, responsável, cada planilha (arquivo, registros, valor, atenção, quando foi confirmada), link da pasta no Drive, recibo e situação no Customer Center</td></tr>
 <tr><td>v132</td><td>03/12/2026</td><td>Ao confirmar a importação da última planilha da loja, o cliente recebe no WhatsApp (CRM Phone, conexão Whats CRM 6) a mensagem de que as planilhas foram importadas, com a lista das planilhas (sem quantidades); o atendimento fica em “Aguardando” na fila Suporte MP - Humano</td></tr>
 <tr><td>v131</td><td>03/12/2026</td><td>Ao confirmar a importação da última planilha da loja, o pedido de migração é concluído automaticamente no Customer Center (desfecho Concluída), em vez de ficar em “Conferência com o cliente”; pedido já encerrado no CC conta como concluído</td></tr>

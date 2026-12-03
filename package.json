@@ -1,18 +1,25 @@
 {
-  "name": "painel",
+  "name": "migrador-mp",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Organizador Mercadophone e Calls de CRM (site + funções da Vercel)",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "bash scripts/build_site.sh",
+    "test": "node tests/tccfim.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
+  "private": true,
   "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "devDependencies": {
     "jspdf": "^2.5.1",
     "jspdf-autotable": "^3.8.2",
     "playwright-core": "^1.64.1",
     "xlsx": "^0.18.5"
+  },
+  "engines": {
+    "node": ">=20"
   }
 }

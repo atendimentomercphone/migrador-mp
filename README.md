@@ -9,6 +9,10 @@ Painel de página única que organiza planilhas de clientes no padrão de import
 - Gera o recibo de importação em PDF com a logo do MercadoPhone.
 - Publicado como artefato no claude.ai; este repositório guarda o código-fonte.
 
+## Site
+- GitHub Pages (só processamento no navegador): https://atendimentomercphone.github.io/migrador-mp/
+- Vercel (com login e integrações): veja `docs/VERCEL.md`
+
 ## Links oficiais
 - Painel: https://claude.ai/artifact/V6j66zHa5G2dZdpDmkQC7G
 - Manual: https://claude.ai/artifact/PAJRZS5FTw8UCc37zpkvJD

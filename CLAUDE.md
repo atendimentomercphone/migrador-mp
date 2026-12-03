@@ -14,6 +14,11 @@
 
 Este (`atendimentomercphone/migrador-mp`) é o repositório principal do painel. Também guarda o painel Calls de CRM em `painel-calls-crm/` (artefato próprio; para atualizar o painel no ar é preciso republicar o artefato dele). O `atendimentomercphone/import_data` ficou só com o histórico.
 
+# Site (GitHub Pages e Vercel)
+
+- `scripts/build_site.sh` monta `_site/`; na Vercel (VERCEL=1) injeta `site/ponte.js`, que liga as páginas às funções `api/` (login por senha, conectores, banco). Detalhes e variáveis em `docs/VERCEL.md`.
+- Ao usar uma ferramenta nova de conector no painel ou no Calls de CRM, libere-a também na lista de `api/mcp.js` (senão a Vercel responde 403) e rode `node tests/vercel_local/teste.js`.
+
 # Regra do projeto: manual sempre atualizado
 
 Sempre que o painel mudar (nova aba, regra, botão, texto, correção visível), na MESMA entrega:
