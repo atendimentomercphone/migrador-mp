@@ -1,0 +1,26 @@
+# Organizador Mercadophone
+
+Repositório principal do painel de migração: `atendimentomercphone/migrador-mp` (antes em `atendimentomercphone/import_data`).
+
+Painel de página única que organiza planilhas de clientes no padrão de importação do MercadoPhone.
+
+- Detecta o tipo da planilha (similaridade com o modelo), padroniza nomes de produtos, valida e gera o Relatório de Validação.
+- Envia os lotes ao Google Drive, avisa no Slack (#importacoes-de-dados e #migrações-clientes) e marca o arquivo como migrado no Customer Center.
+- Gera o recibo de importação em PDF com a logo do MercadoPhone.
+- Publicado como artefato no claude.ai; este repositório guarda o código-fonte.
+
+## Links oficiais
+- Painel: https://claude.ai/artifact/V6j66zHa5G2dZdpDmkQC7G
+- Manual: https://claude.ai/artifact/PAJRZS5FTw8UCc37zpkvJD
+
+## Estrutura
+- `src.html`: fonte da página (edite este arquivo).
+- `build.py`: gera `painel.html` injetando os modelos de `models.json`.
+- `painel.html`: página final publicada.
+- `tests/`: testes com Playwright (usam arquivos de exemplo em `/tmp`; ajuste os caminhos).
+
+## Gerar
+```
+python3 build.py
+```
+A página usa os conectores Google Drive, Slack e Customer Center (CC) do claude.ai.
