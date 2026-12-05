@@ -26,3 +26,11 @@ Sempre que o painel mudar (nova aba, regra, botão, texto, correção visível),
 2. Atualizar docs/manual.html (passo a passo, tabelas, FAQ) e a tabela "Histórico do manual" (versão, data, mudança).
 3. Publicar o manual no artefato oficial do manual (slug acima, com `files` das imagens) e o painel no artefato oficial do painel.
 4. Commitar src.html, painel.html, CHANGELOG.tsv e docs/ neste repositório.
+
+# Regra do projeto: erro do ERP colado no chat vira regra no painel
+
+Sempre que o usuário colar no chat um erro de importação do ERP (ex.: "O Genero deve ser M ou F", "Duplicate entry … for key 'PRIMARY'"), na MESMA entrega:
+1. Corrigir a planilha que ele mandou, se houver.
+2. Criar no `src.html` a regra que corrige o dado na hora de organizar (ajuste registrado em `rec.iss`) e a verificação em `bankCheck()` com o próximo código `eNN`.
+3. Acrescentar o erro ao `ERR_SEED` (área, erro como aparece, causa, regra, situação "Corrigido no painel" ou "Orientação (fora do painel)" quando a causa não é da planilha, origem, data).
+4. Seguir a regra "manual sempre atualizado" acima (CHANGELOG.tsv, `sync_manual.py`, tabela do Banco de erros no manual, prints, publicação dos dois artefatos e commit).

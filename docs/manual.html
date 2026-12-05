@@ -76,7 +76,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <div class="eyebrow">Guia completo · Migração de dados</div>
 <h1>Manual do Organizador Mercadophone</h1>
 <p class="lead">Como transformar a planilha de um cliente no modelo de importação do MercadoPhone: do arquivo bruto até a importação confirmada, sem repetir os erros que já recusaram planilhas antes.</p>
-<div class="meta"><span>Versão do painel: v134</span><span>Atualizado em 03/12/2026</span><span>Prints reais do painel</span></div>
+<div class="meta"><span>Versão do painel: v135</span><span>Atualizado em 05/12/2026</span><span>Prints reais do painel</span></div>
 </header>
 
 <section id="visao">
@@ -217,6 +217,21 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <li><span class="btnx">Copiar lista</span> e <span class="btnx">Baixar .xlsx</span> exportam o banco.</li>
 <li>Erros ainda sem solução ficam como “Pendente” até termos o arquivo do cliente.</li>
 </ul>
+<h3>Erro novo do ERP: vira regra no painel</h3>
+<p>Todo erro que o ERP devolver deve ser enviado ao time do painel (ou colado no chat do Claude no projeto do importador). Cada erro novo é tratado assim, na mesma entrega:</p>
+<ol>
+<li>O painel ganha uma <b>regra automática</b> que corrige o dado na hora de organizar a planilha (aparece na Verificação como ajuste).</li>
+<li>A <b>Conferência com o banco de erros</b> (etapa 6) passa a acusar o erro, caso ele volte por outro caminho.</li>
+<li>O erro entra nesta lista como <b>Corrigido no painel</b>. Quando a causa não está na planilha (problema do próprio ERP), entra como <b>Orientação (fora do painel)</b> com o que fazer.</li>
+</ol>
+<table>
+<tr><th>Código</th><th>Erro do ERP</th><th>O que o painel faz</th></tr>
+<tr><td>e35</td><td>O Genero deve ser M ou F, encontrado: outro / não informado</td><td>Masculino/Feminino viram M/F; “Outro” e “Não informado” são deduzidos pelo primeiro nome; empresa (CNPJ) fica vazio</td></tr>
+<tr><td>e36</td><td>Subcategoria só com código (“76”, “1082”)</td><td>Campo fica vazio</td></tr>
+<tr><td>e37</td><td>CEST/NCM com vírgula ou texto (“,2108600”)</td><td>Fica só com os números</td></tr>
+<tr><td>e38</td><td>RAM impossível (“64”)</td><td>RAM fora de 1 a 24 fica vazia</td></tr>
+<tr><td>e39</td><td>Duplicate entry 'NNNNN' for key 'PRIMARY'</td><td>Não é da planilha: importe uma por vez e confira se parte já entrou antes de reenviar</td></tr>
+</table>
 <figure><img src="img/14-banco-de-erros.png" alt="Banco de erros" loading="lazy"><figcaption>Banco de erros com os casos já ocorridos.</figcaption></figure>
 </section>
 
@@ -307,7 +322,8 @@ _Equipe de Importação MercadoPhone_</pre></div>
 
 <section id="faq">
 <h2>11. Problemas comuns</h2>
-<details><summary>O ERP recusou a planilha. O que faço?</summary><p>Cole a mensagem de erro no <a href="#ia">Assistente IA</a> ou registre no <a href="#banco">Banco de erros</a>. Corrija, gere de novo e confira a etapa 6 até aparecer “Nenhum erro conhecido”.</p></details>
+<details><summary>Deu “Duplicate entry … for key PRIMARY”. E agora?</summary><p>O número do erro não está na planilha: é o código que o ERP gera. Acontece quando duas importações rodam ao mesmo tempo na mesma loja ou quando uma anterior entrou pela metade. Importe uma planilha por vez e, antes de reenviar, confira no estoque se parte dela já entrou para não duplicar. Se continuar com uma importação de cada vez, chame o suporte técnico.</p></details>
+<details><summary>O ERP recusou a planilha. O que faço?</summary><p>Mande a mensagem de erro ao time do painel: ela vira regra automática e entra no <a href="#banco">Banco de erros</a>. Para ajustar na hora, cole no <a href="#ia">Assistente IA</a>. Corrija, gere de novo e confira a etapa 6 até aparecer “Nenhum erro conhecido”.</p></details>
 <details><summary>“Linhas 16 a 19: O tipo de movimentação é obrigatório”</summary><p>Financeiro sem tipo. O painel deduz pelo texto, pelo sinal do valor ou pelo nome do arquivo. Se avisar que não identificou, preencha 1 (receita) ou 2 (despesa).</p></details>
 <details><summary>Estoque saiu fora do padrão (GB com nome de aparelho)</summary><p>Confira na etapa 2 se a coluna Modelo/Nome está ligada à coluna certa. O painel corrige quando o nome está na coluna de GB.</p></details>
 <details><summary>Datas aparecem trocadas (mês e dia)</summary><p>O painel detecta arquivos mês-dia-ano. Se ainda assim ficar errado, mapeie a coluna de data manualmente na etapa 2 ou peça ao Assistente IA.</p></details>
@@ -362,6 +378,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <p>Este manual é atualizado sempre que o painel muda. Última coluna indica o que mudou na documentação.</p>
 <div class="tbl"><table>
 <tr><th>Painel</th><th>Data</th><th>Mudança no painel</th></tr>
+<tr><td>v135</td><td>05/12/2026</td><td>Banco de erros: gênero só M/F (deduz pelo nome), subcategoria só com código, CEST/NCM só números, RAM até 24 e orientação para Duplicate entry PRIMARY</td></tr>
 <tr><td>v134</td><td>03/12/2026</td><td>Painel e Calls de CRM também no site da Vercel: entrada com nome + senha da equipe, integrações com Customer Center, CRM Phone, Slack e Google Drive por uma conta da equipe e histórico num banco próprio do site (GitHub Pages segue só com o processamento no navegador)</td></tr>
 <tr><td>v133</td><td>03/12/2026</td><td>Depois da mensagem ao cliente, o painel adiciona no mesmo atendimento do CRM Phone uma nota interna com o detalhe da importação: loja, sistema de origem, data e hora, responsável, cada planilha (arquivo, registros, valor, atenção, quando foi confirmada), link da pasta no Drive, recibo e situação no Customer Center</td></tr>
 <tr><td>v132</td><td>03/12/2026</td><td>Ao confirmar a importação da última planilha da loja, o cliente recebe no WhatsApp (CRM Phone, conexão Whats CRM 6) a mensagem de que as planilhas foram importadas, com a lista das planilhas (sem quantidades); o atendimento fica em “Aguardando” na fila Suporte MP - Humano</td></tr>
