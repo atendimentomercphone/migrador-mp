@@ -14,7 +14,7 @@ Painel de página única que organiza planilhas de clientes no padrão de import
 - Vercel (com login e integrações): veja `docs/VERCEL.md`
 
 ## Links oficiais
-- Painel: https://claude.ai/artifact/V6j66zHa5G2dZdpDmkQC7G
+- Painel: https://claude.ai/artifact/XdyPSBdxXF7NEdCggjwwcv
 - Manual: https://claude.ai/artifact/PAJRZS5FTw8UCc37zpkvJD
 
 ## Outros painéis

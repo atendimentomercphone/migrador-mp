@@ -2,9 +2,10 @@
 
 | O quê | Link oficial | Slug do artefato |
 |---|---|---|
-| Painel "Organizador Mercadophone" | https://claude.ai/artifact/V6j66zHa5G2dZdpDmkQC7G | e38c89fa-2522-4501-b367-90fa85d2393f |
+| Painel "Organizador Mercadophone" | https://claude.ai/artifact/XdyPSBdxXF7NEdCggjwwcv | f81baf63-df60-4c35-81b6-7a4c61cde36b |
 | "Manual do Organizador Mercadophone" | https://claude.ai/artifact/PAJRZS5FTw8UCc37zpkvJD | b3757b65-d432-4b2f-836b-1ba82def7722 |
 
+- O painel anterior (…/artifact/V6j66zHa5G2dZdpDmkQC7G) foi excluído; o atual foi recriado em 05/12/2026 (v135) e o banco dele (histórico de importações) começou vazio.
 - Os links antigos (painel em outra conta e manual `…/artifact/9rCM85SPDDDJFyJRrBFEE9`) estão aposentados desde 03/12/2026 (v133).
 - Para publicar o painel: gere `painel.html` (`python3 build.py`), envolva com `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" ...>` e republique no slug do painel. As capacidades (db, user, downloads, sample, mcp com CC - Ian, Google Drive, Slack e CRMPhone) já estão declaradas; ao usar uma ferramenta nova de conector, declare-a antes de publicar o código.
 - Para publicar o manual: `docs/manual.html` (com o mesmo cabeçalho) como `index.html` e as imagens como `img/*.png`, no slug do manual.
