@@ -2224,12 +2224,38 @@ function histSummary(h){if(h.resumo)return h.resumo;
 function histSummaryAll(list){const byC=byCompany(list);const reg=list.reduce((a,h)=>a+(h.registros||0),0);const tp={};list.forEach(h=>{const k=h.tipoNome||h.tipo||'Outros';tp[k]=(tp[k]||0)+1});
   const L=[`*Resumo de importações* · ${new Date().toLocaleDateString('pt-BR')}`,`• Planilhas importadas: ${INT(list.length)}`,`• Empresas: ${INT(byC.length)}`,`• Registros: ${INT(reg)}`];
   const t=Object.entries(tp).sort((a,b)=>b[1]-a[1]);if(t.length)L.push(`• Por tipo: ${t.map(([k,n])=>`${k} ${INT(n)}`).join(' · ')}`);return L.join('\n')}
+/* ===== Resumo semanal (Relatório de importações) ===== */
+function weekRange(off){const d=new Date();d.setHours(0,0,0,0);const dow=(d.getDay()+6)%7;const ini=new Date(d);ini.setDate(d.getDate()-dow-7*(off||0));const fim=new Date(ini);fim.setDate(ini.getDate()+6);return {ini,fim,a:ymd(ini),b:ymd(fim)}}
+function weekSummary(off){const W=weekRange(off),P=weekRange((off||0)+1);const base=HIST.filter(h=>h.importado&&h.importado.em&&(!histView.own||(h.ownerId||'')===histView.own));
+  const inW=(h,R)=>{const d=ymd(h.importado.em);return d>=R.a&&d<=R.b};const L=base.filter(h=>inW(h,W)),LP=base.filter(h=>inW(h,P));
+  const dd=x=>String(x.getDate()).padStart(2,'0')+'/'+String(x.getMonth()+1).padStart(2,'0');const lojas=byCompany(L),lojasP=byCompany(LP);
+  const reg=L.reduce((a,h)=>a+(h.registros||0),0),val=L.reduce((a,h)=>a+(h.valor||0),0);
+  const cmp=(a,b)=>b?(a===b?' (igual à semana anterior)':' ('+(a>b?'+':'')+Math.round((a-b)/b*100)+'% vs. '+INT(b)+' na semana anterior)'):(a?' (semana anterior: 0)':'');
+  const cnt=(arr,f)=>{const m=new Map();arr.forEach(h=>{const k=f(h);m.set(k,(m.get(k)||0)+1)});return [...m].sort((x,y)=>y[1]-x[1])};
+  const sla=L.map(slaOf).filter(Boolean),noPr=sla.filter(x=>x.ok).length;const ccOk=new Set(L.filter(h=>h.importado.cc==='ok'&&h.cc&&h.cc.storeId).map(h=>String(h.cc.storeId))).size;
+  const openL=(S.cc||[]).filter(x=>!ccResolved(x)),venc=openL.filter(x=>x.dataReceivedAt&&ymd(new Date())>addBd(ymd(x.dataReceivedAt),SLA_DIAS));
+  const att=L.reduce((a,h)=>a+(h.atencao||0),0),drvF=L.filter(h=>!(h.drive&&h.drive.status==='ok')).length;
+  const t=[`*Resumo semanal de importações · ${dd(W.ini)} a ${dd(W.fim)}/${W.fim.getFullYear()}*`,''];
+  if(!L.length){t.push('Nenhuma planilha importada nesta semana.')}else{
+   t.push(`📥 *Planilhas importadas:* ${INT(L.length)}${cmp(L.length,LP.length)}`);
+   t.push(`🏪 *Lojas atendidas:* ${INT(lojas.length)}${cmp(lojas.length,lojasP.length)}`);
+   t.push(`🧾 *Registros importados:* ${INT(reg)}`);
+   t.push(`💰 *Valor movimentado:* R$ ${Math.round(val).toLocaleString('pt-BR')}`);
+   t.push('',`*Por tipo:* ${cnt(L,h=>h.tipoNome||(TYPES[h.tipo]||{}).name||h.tipo||'Outros').map(([k,n])=>k+' '+n).join(' · ')}`);
+   t.push(`*Por responsável:* ${cnt(L,h=>h.responsavel||h.ownerName||'Sem responsável').map(([k,n])=>k+' '+n).join(' · ')}`);
+   if(sla.length)t.push(`⏱️ *Prazo de ${SLA_DIAS} dias úteis:* ${INT(noPr)} de ${INT(sla.length)} no prazo (${Math.round(noPr/sla.length*100)}%)`);
+   if(ccOk)t.push(`✅ *Pedidos concluídos no Customer Center:* ${INT(ccOk)}`);
+   if(att)t.push(`⚠️ *Linhas com atenção nas planilhas:* ${INT(att)}`);
+   if(drvF)t.push(`📁 *Sem envio ao Drive:* ${INT(drvF)} planilha(s)`);
+   t.push('','*Lojas da semana:*');lojas.slice(0,25).forEach(c=>t.push(`• ${c.empresa||'-'}: ${[...c.tipos].filter(Boolean).join(', ')||INT(c.imp)+' planilha(s)'}`));if(lojas.length>25)t.push(`• … e mais ${lojas.length-25}`)}
+  if(S.ccLoaded)t.push('',`📋 *Fila do CC agora:* ${INT(openL.length)} pedido(s) em aberto${venc.length?', '+INT(venc.length)+' fora do prazo':''}`);
+  t.push('','_Equipe de Importação MercadoPhone_');return t.join('\n')}
 function renderHist(){const el=$('#secHist');if(!el)return;HIST.forEach(h=>{const r=canonResp(h.responsavel||h.ownerName);if(r)h.responsavel=r});try{renderCC()}catch(e){}const allL=histFiltered();const list=histConf();const comps=byCompany(list);
   const all=[...new Map(HIST.map(h=>[profSlug(h.empresa),h.empresa])).values()].sort((a,b)=>a.localeCompare(b,'pt-BR'));const tipos=[...new Set(HIST.map(h=>h.tipo))];
   const totReg=list.reduce((a,h)=>a+(h.registros||0),0),totVal=list.reduce((a,h)=>a+(h.valor||0),0);
   el.innerHTML=`<div class="sec-h"><h2 id="h1">Relatório de importações</h2><small>${DB?(ME?(ME.mgr?'Visão de gestor: todas as importações':'Suas importações'):'Salvo no banco compartilhado do painel'):'Salvo só neste navegador'}</small></div>
   <div class="tabs" id="hsTabs">${[['res','Resumo e comparativos'],['pra','Prazos'],['reg','Registro de dados'],['rec','Recibo para o cliente']].map(([k,l])=>`<button type="button" class="tab" data-hsub="${k}" aria-pressed="${(histView.sub||'res')===k}">${l}</button>`).join('')}</div>
-  <div data-hs="res">${renderAnalise(list,allL)}</div>
+  <div data-hs="res"><div class="row-actions" style="margin-bottom:10px"><label class="field" style="max-width:220px"><span class="lbl">Semana</span><select id="wkSel"><option value="0" ${(histView.wk||0)==0?"selected":""}>Esta semana</option><option value="1" ${histView.wk==1?"selected":""}>Semana passada</option></select></label><button type="button" class="btn" id="wkCopy">Copiar resumo semanal</button></div>${renderAnalise(list,allL)}</div>
   <div data-hs="pra">${renderSla(list)}</div>
   <div data-hs="reg">
   <div class="kpis"><div class="kpi"><span class="v num">${INT(list.length)}</span><span class="t">Importações confirmadas</span></div><div class="kpi"><span class="v num">${INT(comps.length)}</span><span class="t">Empresas importadas</span></div><div class="kpi"><span class="v num">${INT(totReg)}</span><span class="t">Registros importados</span></div><div class="kpi"><span class="v num">${'R$ '+Math.round(totVal).toLocaleString('pt-BR')}</span><span class="t">Valor movimentado (faturamento / estoque em venda)</span></div><div class="kpi"><span class="v num" style="font-size:17px">${list.length?fdt(list[0].ts):'-'}</span><span class="t">Última importação</span></div></div>
@@ -2261,7 +2287,7 @@ function renderHist(){const el=$('#secHist');if(!el)return;HIST.forEach(h=>{cons
   el.querySelectorAll('[data-prev]').forEach(b=>b.onclick=()=>openPreview(b.dataset.prev));
   el.querySelectorAll('[data-err]').forEach(b=>b.onclick=()=>openErr(b.dataset.err));
   el.querySelectorAll('[data-sum]').forEach(b=>b.onclick=()=>{const h=HIST.find(x=>x.id===b.dataset.sum);if(h)copyText(histSummary(h),'Resumo copiado. Cole no canal.')});
-  const hs=$('#histSumAll');if(hs)hs.onclick=()=>copyText(histSummaryAll(list),'Resumo copiado. Cole no canal.');
+  {const ws=$('#wkSel');if(ws)ws.onchange=e=>{histView.wk=+e.target.value};const wb=$('#wkCopy');if(wb)wb.onclick=()=>copyText(weekSummary(histView.wk||0),'Resumo semanal copiado. Cole no canal da equipe.')}const hs=$('#histSumAll');if(hs)hs.onclick=()=>copyText(histSummaryAll(list),'Resumo copiado. Cole no canal.');
   document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{histView.mode=b.dataset.mode;histView.cA=null;histView.cB=null;renderHist()});if($('#cmpA'))$('#cmpA').onchange=e=>{histView.cA=+e.target.value;renderHist()};if($('#cmpB'))$('#cmpB').onchange=e=>{histView.cB=+e.target.value;renderHist()};if($('#expPpt'))$('#expPpt').onclick=exportPpt;$('#expXls').onclick=()=>exportHist('xlsx');$('#expPdf').onclick=()=>exportHist('pdf');
   el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(histView.del===b.dataset.del){histView.del=null;delHist(b.dataset.del)}else{histView.del=b.dataset.del;renderHist();setTimeout(()=>{if(histView.del){histView.del=null;renderHist()}},4000)}})}
 async function saveBinary(filename,data){const dl=await (window.claude&&window.claude.use?window.claude.use('downloads'):null);
@@ -2507,7 +2533,7 @@ function errFromErp(er){let n=0;const KL={longo:'texto longo demais',inteiro:'pr
   if(n){errSave().then(()=>renderErr())}return n}
 
 const MANUAL_URL='https://claude.ai/artifact/PAJRZS5FTw8UCc37zpkvJD';
-const PROC_VER='v135 · 05/12/2026';
+const PROC_VER='v136 · 05/12/2026';
 const PROC=[
  ['Visão geral do fluxo',`<p>O painel recebe a planilha do cliente, reconhece o tipo, ajusta para o padrão dos modelos do MercadoPhone e mostra o que mudou. O processamento acontece no seu navegador; nada vai ao ERP sozinho.</p><p><b>Arquivo → Tipo e colunas → Verificação → Antes e depois → Relatório → Exportar e registrar.</b></p>`],
  ['1. Arquivo',`<ol><li>Preencha <b>Empresa</b>, <b>ID da loja (Unit ID)</b>, <b>Responsável</b> e <b>Sistema de origem</b>. Se a loja veio da Fila do CC, já vêm preenchidos.</li><li>Suba a planilha (.xlsx, .xls, .csv, .pdf com texto, .ods, .dbf, .dat ou .zip). No .zip o painel lista todas as planilhas antes de processar.</li><li>Em <b>Preparar dados</b>, escolha o que fazer com repetidas, canceladas e faixa de datas, e as regras da empresa (forma de pagamento e vendedor padrão). <b>Salvar perfil desta empresa</b> reaproveita nas próximas.</li></ol>`],
