@@ -1,3 +1,4 @@
+v137	07/12/2026	Gênero (e35): dedução pelo nome cobre mais nomes e terminações (Douglas, Kelvin, Nicoly, Stefany…) e ignora palavras como "de" e iniciais
 v136	05/12/2026	Relatório de importações: botão “Copiar resumo semanal” (esta semana ou a passada) com planilhas importadas, lojas, registros, valor, comparação com a semana anterior, por tipo, por responsável, prazo, pedidos concluídos no CC e fila do CC, pronto para colar no canal da equipe
 v135	05/12/2026	Banco de erros: gênero só M/F (deduz pelo nome), subcategoria só com código, CEST/NCM só números, RAM até 24 e orientação para Duplicate entry PRIMARY
 v134	03/12/2026	Painel e Calls de CRM também no site da Vercel: entrada com nome + senha da equipe, integrações com Customer Center, CRM Phone, Slack e Google Drive por uma conta da equipe e histórico num banco próprio do site (GitHub Pages segue só com o processamento no navegador)
