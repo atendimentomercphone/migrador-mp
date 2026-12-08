@@ -1,3 +1,4 @@
+v138	08/12/2026	Gênero (e35): reconhece nomes comuns do Sul (Francieli, Micheli, Marli, Vanderlei, Sidnei, Alceu…) e mais terminações
 v137	07/12/2026	Gênero (e35): dedução pelo nome cobre mais nomes e terminações (Douglas, Kelvin, Nicoly, Stefany…) e ignora palavras como "de" e iniciais
 v136	05/12/2026	Relatório de importações: botão “Copiar resumo semanal” (esta semana ou a passada) com planilhas importadas, lojas, registros, valor, comparação com a semana anterior, por tipo, por responsável, prazo, pedidos concluídos no CC e fila do CC, pronto para colar no canal da equipe
 v135	05/12/2026	Banco de erros: gênero só M/F (deduz pelo nome), subcategoria só com código, CEST/NCM só números, RAM até 24 e orientação para Duplicate entry PRIMARY
