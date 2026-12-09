@@ -1,3 +1,4 @@
+v139	09/12/2026	Vendas (e40): relatórios de aparelhos vendidos — o painel reconhece Aparelho/Modelo/Marca/Armazenamento/Cor e monta o nome do produto (antes saía “Produto sem nome”), “Compra” vira o custo e item com IMEI entra como aparelho; a conferência acusa item sem nome
 v138	08/12/2026	Gênero (e35): reconhece nomes comuns do Sul (Francieli, Micheli, Marli, Vanderlei, Sidnei, Alceu…) e mais terminações
 v137	07/12/2026	Gênero (e35): dedução pelo nome cobre mais nomes e terminações (Douglas, Kelvin, Nicoly, Stefany…) e ignora palavras como "de" e iniciais
 v136	05/12/2026	Relatório de importações: botão “Copiar resumo semanal” (esta semana ou a passada) com planilhas importadas, lojas, registros, valor, comparação com a semana anterior, por tipo, por responsável, prazo, pedidos concluídos no CC e fila do CC, pronto para colar no canal da equipe
