@@ -64,7 +64,7 @@ const ok = []; const conf = (cond, txt) => { ok.push((cond ? '✔ ' : '✘ ') + 
     const h = await p.evaluate(() => window.__painel.HISTREF().filter((x) => x.importado).length);
     conf(h >= 1, 'histórico volta do banco depois de recarregar (' + h + ')');
     // ferramenta fora da lista é recusada
-    const neg = await p.evaluate(() => fetch('/api/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ server: 'CC - Ian', tool: 'cc_call', input: { tool: 'users_list_users', args: {} } }) }).then((r) => r.status));
+    const neg = await p.evaluate(() => fetch('/api/mcp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ server: 'Customer Center', tool: 'cc_call', input: { tool: 'users_list_users', args: {} } }) }).then((r) => r.status));
     conf(neg === 403, 'rota do CC fora da lista é recusada (403)');
     // Calls de CRM abre e consulta o CC
     const p2 = await ctx.newPage(); await p2.route('**/*', (r) => r.request().url().startsWith('http://localhost') ? r.continue() : r.abort());

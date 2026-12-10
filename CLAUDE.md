@@ -7,7 +7,7 @@
 
 - O painel anterior (…/artifact/V6j66zHa5G2dZdpDmkQC7G) foi excluído; o atual foi recriado em 05/12/2026 (v135) e o banco dele (histórico de importações) começou vazio.
 - Os links antigos (painel em outra conta e manual `…/artifact/9rCM85SPDDDJFyJRrBFEE9`) estão aposentados desde 03/12/2026 (v133).
-- Para publicar o painel: gere `painel.html` (`python3 build.py`), envolva com `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" ...>` e republique no slug do painel. As capacidades (db, user, downloads, sample, mcp com CC - Ian, Google Drive, Slack e CRMPhone) já estão declaradas; ao usar uma ferramenta nova de conector, declare-a antes de publicar o código.
+- Para publicar o painel: gere `painel.html` (`python3 build.py`), envolva com `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" ...>` e republique no slug do painel. As capacidades (db, user, downloads, sample, mcp com Customer Center, Google Drive, Slack e CRMPhone) já estão declaradas; ao usar uma ferramenta nova de conector, declare-a antes de publicar o código.
 - Para publicar o manual: `docs/manual.html` (com o mesmo cabeçalho) como `index.html` e as imagens como `img/*.png`, no slug do manual.
 - O botão "Abrir manual completo" do painel aponta para o link oficial do manual (constante em `src.html`).
 

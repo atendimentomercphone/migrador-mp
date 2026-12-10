@@ -1694,7 +1694,7 @@ function run(keepMap){try{if(S.ccReq&&S.headers&&S.headers.length&&!S.sample){cc
 
 /* ---------- empresa, histórico e relatório ---------- */
 const SLACK='Slack',SLACK_CH='importacoes-de-dados',SLACK_CHS=[{n:'importacoes-de-dados',k:'mp_slack_ch'},{n:'migracoes-clientes',k:'mp_slack_ch2',id:'C081N6LKNFR'}];
-const CC='CC - Ian',CC_TYPE={'Clientes':'clientes','Produtos e estoque':'produtos','Fornecedores':'fornecedores','Vendas':'vendas','Ordens de serviço':'os','Contas a pagar e receber':'financeiro'};
+const CC='Customer Center',CC_TYPE={'Clientes':'clientes','Produtos e estoque':'produtos','Fornecedores':'fornecedores','Vendas':'vendas','Ordens de serviço':'os','Contas a pagar e receber':'financeiro'};
 async function loadCC(){const el=$('#secCC');let mcp=null;try{mcp=await (window.claude&&window.claude.use?window.claude.use('mcp'):null)}catch(e){}
   if(!mcp)return;el.hidden=false;
   const head=`<div class="sec-h"><h2 id="sCC">Fila do Customer Center</h2><small>Pedidos de migração abertos</small></div>`;
@@ -2538,7 +2538,7 @@ function errFromErp(er){let n=0;const KL={longo:'texto longo demais',inteiro:'pr
   if(n){errSave().then(()=>renderErr())}return n}
 
 const MANUAL_URL='https://claude.ai/artifact/PAJRZS5FTw8UCc37zpkvJD';
-const PROC_VER='v139 · 09/12/2026';
+const PROC_VER='v140 · 10/12/2026';
 const PROC=[
  ['Visão geral do fluxo',`<p>O painel recebe a planilha do cliente, reconhece o tipo, ajusta para o padrão dos modelos do MercadoPhone e mostra o que mudou. O processamento acontece no seu navegador; nada vai ao ERP sozinho.</p><p><b>Arquivo → Tipo e colunas → Verificação → Antes e depois → Relatório → Exportar e registrar.</b></p>`],
  ['1. Arquivo',`<ol><li>Preencha <b>Empresa</b>, <b>ID da loja (Unit ID)</b>, <b>Responsável</b> e <b>Sistema de origem</b>. Se a loja veio da Fila do CC, já vêm preenchidos.</li><li>Suba a planilha (.xlsx, .xls, .csv, .pdf com texto, .ods, .dbf, .dat ou .zip). No .zip o painel lista todas as planilhas antes de processar.</li><li>Em <b>Preparar dados</b>, escolha o que fazer com repetidas, canceladas e faixa de datas, e as regras da empresa (forma de pagamento e vendedor padrão). <b>Salvar perfil desta empresa</b> reaproveita nas próximas.</li></ol>`],

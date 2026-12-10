@@ -28,7 +28,7 @@ mas falando com as funções em `api/`:
 | `TEAM_PASSWORD` | Senha única da equipe |
 | `SESSION_SECRET` | Texto aleatório com 32+ caracteres (assina o cookie). Trocar derruba todas as sessões |
 | `ADMIN_NAMES` | Nomes (separados por vírgula) que entram como gestores, ex.: `Ian` |
-| `CC_MCP_URL` | Endereço do servidor MCP do Customer Center: o mesmo do conector "CC - Ian" em claude.ai → Configurações → Conectores. Todas as ações no CC saem em nome dessa chave |
+| `CC_MCP_URL` | Endereço do servidor MCP do Customer Center: o mesmo do conector "Customer Center" em claude.ai → Configurações → Conectores. Todas as ações no CC saem em nome dessa chave |
 | `CRM_MCP_URL` | Endereço do servidor MCP do CRM Phone (o mesmo do conector "CRMPhone") |
 | `CC_MCP_TOKEN` | Chave do Customer Center, se o servidor pedir autenticação (vai como `Authorization: Bearer …`). Sem ela o CC responde 401 “Não autenticado” |
 | `CRM_MCP_TOKEN` | Chave da API do CRM Phone (`cpk_…`), enviada como `Authorization: Bearer …`. Sem ela o CRM responde “chave ausente” |
