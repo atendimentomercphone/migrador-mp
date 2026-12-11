@@ -76,7 +76,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <div class="eyebrow">Guia completo · Migração de dados</div>
 <h1>Manual do Organizador Mercadophone</h1>
 <p class="lead">Como transformar a planilha de um cliente no modelo de importação do MercadoPhone: do arquivo bruto até a importação confirmada, sem repetir os erros que já recusaram planilhas antes.</p>
-<div class="meta"><span>Versão do painel: v143</span><span>Atualizado em 10/12/2026</span><span>Prints reais do painel</span></div>
+<div class="meta"><span>Versão do painel: v144</span><span>Atualizado em 10/12/2026</span><span>Prints reais do painel</span></div>
 </header>
 
 <section id="visao">
@@ -231,6 +231,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <tr><td>e37</td><td>CEST/NCM com vírgula ou texto (“,2108600”)</td><td>Fica só com os números</td></tr>
 <tr><td>e38</td><td>RAM impossível (“64”)</td><td>RAM fora de 1 a 24 fica vazia</td></tr>
 <tr><td>e40</td><td>Vendas com “Produto sem nome” (relatório de aparelhos vendidos)</td><td>Monta o nome com Marca + Modelo + Armazenamento + Cor (a coluna “Aparelho” é usada se não houver Modelo); “Compra” vira o custo; item com IMEI entra como Celular</td></tr>
+<tr><td>e44</td><td>Lista de aparelhos: custo virava quantidade e aparelhos vendidos entravam</td><td>“Custo em Estoque” vira custo, “ID do Aparelho” vira SKU, coluna Ativo = False (vendido) fica com estoque 0, produto com IMEI entra como aparelho</td></tr>
 <tr><td>e43</td><td>Data de pagamento vazia em despesas/compras já pagas (Status “Concluída”)</td><td>Lê a coluna Situação/Status: Pago, Concluída, Quitado… sem data de pagamento entram pagos pelo valor total na data da compra; aberto, pendente e cancelado não mudam</td></tr>
 <tr><td>e42</td><td>Painel não identificou a planilha de OS (código “OS 000387”)</td><td>Tira o prefixo OS/Nº e os zeros do código; Valor vira cobrança do serviço, Custo o custo; Preço/Custo Peças vão para a peça (sem nome vira “Peças - &lt;serviço&gt;”)</td></tr>
 <tr><td>e41</td><td>Venda código “NNNN”: A coluna Tipo de Entrega é obrigatória</td><td>Tipo de entrega sai só como Retirada ou Entrega (vazio, 0, data ou valor viram Retirada)</td></tr>
@@ -389,6 +390,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <p>Este manual é atualizado sempre que o painel muda. Última coluna indica o que mudou na documentação.</p>
 <div class="tbl"><table>
 <tr><th>Painel</th><th>Data</th><th>Mudança no painel</th></tr>
+<tr><td>v144</td><td>10/12/2026</td><td>Produtos (e44): listas de aparelhos — “Custo em Estoque” vira custo, “ID do Aparelho” vira SKU, coluna Ativo (False = vendido) zera o estoque, produto com IMEI entra como aparelho; campos só de leitura não deslocam mais as colunas do modelo</td></tr>
 <tr><td>v143</td><td>10/12/2026</td><td>Financeiro (e43): coluna Situação/Status é lida — títulos Pagos/Concluídos sem data de pagamento entram pagos na data da compra; arquivos de despesas/compras são reconhecidos como financeiro e o título vira "Compra - fornecedor"</td></tr>
 <tr><td>v142</td><td>10/12/2026</td><td>OS (e42): reconhece relatórios com código "OS 000387" (antes todas as OS eram descartadas), colunas Valor/Custo/Preço Peças/Custo Peças/Técnicos; peça com valor e sem nome vira "Peças - <serviço>"</td></tr>
 <tr><td>v141</td><td>10/12/2026</td><td>Vendas (e41): Tipo de entrega só sai como Retirada ou Entrega (antes podia sair "0", data ou valor e o ERP recusava com "A coluna Tipo de Entrega é obrigatória"); conferência do e40 (item sem nome) passou a funcionar</td></tr>

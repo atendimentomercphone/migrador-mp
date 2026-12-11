@@ -1,3 +1,4 @@
+v144	10/12/2026	Produtos (e44): listas de aparelhos — “Custo em Estoque” vira custo, “ID do Aparelho” vira SKU, coluna Ativo (False = vendido) zera o estoque, produto com IMEI entra como aparelho; campos só de leitura não deslocam mais as colunas do modelo
 v143	10/12/2026	Financeiro (e43): coluna Situação/Status é lida — títulos Pagos/Concluídos sem data de pagamento entram pagos na data da compra; arquivos de despesas/compras são reconhecidos como financeiro e o título vira "Compra - fornecedor"
 v142	10/12/2026	OS (e42): reconhece relatórios com código "OS 000387" (antes todas as OS eram descartadas), colunas Valor/Custo/Preço Peças/Custo Peças/Técnicos; peça com valor e sem nome vira "Peças - <serviço>"
 v141	10/12/2026	Vendas (e41): Tipo de entrega só sai como Retirada ou Entrega (antes podia sair "0", data ou valor e o ERP recusava com "A coluna Tipo de Entrega é obrigatória"); conferência do e40 (item sem nome) passou a funcionar
