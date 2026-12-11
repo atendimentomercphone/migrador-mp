@@ -76,7 +76,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <div class="eyebrow">Guia completo · Migração de dados</div>
 <h1>Manual do Organizador Mercadophone</h1>
 <p class="lead">Como transformar a planilha de um cliente no modelo de importação do MercadoPhone: do arquivo bruto até a importação confirmada, sem repetir os erros que já recusaram planilhas antes.</p>
-<div class="meta"><span>Versão do painel: v141</span><span>Atualizado em 10/12/2026</span><span>Prints reais do painel</span></div>
+<div class="meta"><span>Versão do painel: v142</span><span>Atualizado em 10/12/2026</span><span>Prints reais do painel</span></div>
 </header>
 
 <section id="visao">
@@ -231,6 +231,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <tr><td>e37</td><td>CEST/NCM com vírgula ou texto (“,2108600”)</td><td>Fica só com os números</td></tr>
 <tr><td>e38</td><td>RAM impossível (“64”)</td><td>RAM fora de 1 a 24 fica vazia</td></tr>
 <tr><td>e40</td><td>Vendas com “Produto sem nome” (relatório de aparelhos vendidos)</td><td>Monta o nome com Marca + Modelo + Armazenamento + Cor (a coluna “Aparelho” é usada se não houver Modelo); “Compra” vira o custo; item com IMEI entra como Celular</td></tr>
+<tr><td>e42</td><td>Painel não identificou a planilha de OS (código “OS 000387”)</td><td>Tira o prefixo OS/Nº e os zeros do código; Valor vira cobrança do serviço, Custo o custo; Preço/Custo Peças vão para a peça (sem nome vira “Peças - &lt;serviço&gt;”)</td></tr>
 <tr><td>e41</td><td>Venda código “NNNN”: A coluna Tipo de Entrega é obrigatória</td><td>Tipo de entrega sai só como Retirada ou Entrega (vazio, 0, data ou valor viram Retirada)</td></tr>
 <tr><td>e39</td><td>Duplicate entry 'NNNNN' for key 'PRIMARY'</td><td>Não é da planilha: importe uma por vez e confira se parte já entrou antes de reenviar</td></tr>
 </table>
@@ -387,6 +388,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <p>Este manual é atualizado sempre que o painel muda. Última coluna indica o que mudou na documentação.</p>
 <div class="tbl"><table>
 <tr><th>Painel</th><th>Data</th><th>Mudança no painel</th></tr>
+<tr><td>v142</td><td>10/12/2026</td><td>OS (e42): reconhece relatórios com código "OS 000387" (antes todas as OS eram descartadas), colunas Valor/Custo/Preço Peças/Custo Peças/Técnicos; peça com valor e sem nome vira "Peças - <serviço>"</td></tr>
 <tr><td>v141</td><td>10/12/2026</td><td>Vendas (e41): Tipo de entrega só sai como Retirada ou Entrega (antes podia sair "0", data ou valor e o ERP recusava com "A coluna Tipo de Entrega é obrigatória"); conferência do e40 (item sem nome) passou a funcionar</td></tr>
 <tr><td>v140</td><td>10/12/2026</td><td>Integração com o Customer Center passa a usar o novo conector “Customer Center” (antes “CC - Ian”)</td></tr>
 <tr><td>v139</td><td>09/12/2026</td><td>Vendas (e40): relatórios de aparelhos vendidos — o painel reconhece Aparelho/Modelo/Marca/Armazenamento/Cor e monta o nome do produto (antes saía “Produto sem nome”), “Compra” vira o custo e item com IMEI entra como aparelho; a conferência acusa item sem nome</td></tr>
