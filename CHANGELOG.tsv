@@ -1,3 +1,4 @@
+v141	10/12/2026	Vendas (e41): Tipo de entrega só sai como Retirada ou Entrega (antes podia sair "0", data ou valor e o ERP recusava com "A coluna Tipo de Entrega é obrigatória"); conferência do e40 (item sem nome) passou a funcionar
 v140	10/12/2026	Integração com o Customer Center passa a usar o novo conector “Customer Center” (antes “CC - Ian”)
 v139	09/12/2026	Vendas (e40): relatórios de aparelhos vendidos — o painel reconhece Aparelho/Modelo/Marca/Armazenamento/Cor e monta o nome do produto (antes saía “Produto sem nome”), “Compra” vira o custo e item com IMEI entra como aparelho; a conferência acusa item sem nome
 v138	08/12/2026	Gênero (e35): reconhece nomes comuns do Sul (Francieli, Micheli, Marli, Vanderlei, Sidnei, Alceu…) e mais terminações
