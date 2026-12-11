@@ -76,7 +76,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <div class="eyebrow">Guia completo · Migração de dados</div>
 <h1>Manual do Organizador Mercadophone</h1>
 <p class="lead">Como transformar a planilha de um cliente no modelo de importação do MercadoPhone: do arquivo bruto até a importação confirmada, sem repetir os erros que já recusaram planilhas antes.</p>
-<div class="meta"><span>Versão do painel: v144</span><span>Atualizado em 10/12/2026</span><span>Prints reais do painel</span></div>
+<div class="meta"><span>Versão do painel: v145</span><span>Atualizado em 10/12/2026</span><span>Prints reais do painel</span></div>
 </header>
 
 <section id="visao">
@@ -118,9 +118,22 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <ol>
 <li>Preencha <b>Empresa do cliente</b> (vira o nome da pasta no Drive e aparece nos relatórios).</li>
 <li>Preencha o <b>ID da loja (Unit ID)</b>, o <b>Responsável pela migração</b> e o <b>Sistema de origem</b> (ex.: Vhsys, Fone Ninja). <i>Dica:</i> se a loja veio da Fila do CC, tudo isso já vem preenchido.</li>
-<li>Arraste a planilha para a área tracejada ou clique para escolher. Aceita <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>, <code>.pdf</code> (com texto), <code>.ods</code>, <code>.dbf</code>, <code>.dat</code> e <code>.zip</code>.</li>
-<li>Se enviar um <b>.zip</b>, o painel lista todas as planilhas dentro (inclusive as sem método de importação mapeado) antes de processar.</li>
+<li>Arraste a planilha para a área tracejada ou clique para escolher. Aceita <code>.xlsx</code>, <code>.xls</code>, <code>.csv</code>, <code>.pdf</code> (com texto), <code>.ods</code>, <code>.dbf</code>, <code>.dat</code>, <code>.json</code> e <code>.zip</code>.</li>
+<li>Se enviar um <b>.zip</b>, o painel lista todas as planilhas dentro (inclusive as sem método de importação mapeado) antes de processar. Se for o <b>backup completo do GestãoClick</b> (pastas clientes, produtos, vendas, ordens_servicos, contas…), o painel já monta as tabelas de clientes, fornecedores, serviços, produtos, vendas, OS e financeiro com a mesma lógica do chat: vendas e OS canceladas ficam de fora, o desconto é rateado nos itens, o preço principal é a tabela mais usada nas vendas e contas a receber de cartão/PIX não confirmadas ficam de fora.</li>
+<li>Se enviar um <b>.json</b> (backup de sistema próprio), cada lista de registros vira uma tabela (clientes, produtos, vendas…) e os itens de cada venda viram linhas.</li>
+<li>Com a IA ligada, o Claude <b>organiza o arquivo sozinho</b> logo depois de carregar (veja abaixo).</li>
 </ol>
+<h3 id="organizar-ia">Organização pela IA (IA no comando)</h3>
+<p>O painel usa a mesma lógica do time no chat: o Claude lê o arquivo, entende de que sistema ele veio e decide, com as mesmas ferramentas do Assistente IA:</p>
+<ul>
+<li><b>Tipo</b> do arquivo (clientes, produtos, vendas, OS, financeiro…).</li>
+<li><b>Colunas certas</b> para cada campo (ex.: “Custo em Estoque” é custo, não quantidade; “Data de entrega” não é tipo de entrega) e <b>colunas calculadas</b> quando o dado vem espalhado (Marca + Modelo + Armazenamento + Cor).</li>
+<li><b>Linhas que não vão para o ERP</b>, sempre com motivo: canceladas, testes, rodapé de totais, perdas de estoque, recebimentos de cartão/PIX de vendas já lançadas.</li>
+<li><b>Classificação</b> por grupo/categoria (aparelho, acessório, peça, serviço), com exceções pelo nome.</li>
+</ul>
+<p>O quadro <b>Organização pela IA</b> mostra o resumo do que foi decidido. Botões: <b>Refazer com IA</b>, <b>Revisar com IA</b> (confere a planilha já organizada e corrige o que tiver causa clara) e <b>Desfazer plano</b> (volta às regras automáticas). A caixa <b>Organizar com IA ao carregar</b> liga ou desliga a organização automática. As linhas tiradas pela IA aparecem na conferência de descartadas com o motivo “IA: …”.</p>
+<figure><img src="img/19-organizar-com-ia.png" alt="Quadro Organização pela IA" loading="lazy"><figcaption>Resumo da organização pela IA com os botões Refazer, Revisar e Desfazer.</figcaption></figure>
+<div class="box warn"><b>Onde funciona</b>A organização pela IA só roda no painel aberto pelo link do artefato no claude.ai (no site da Vercel e no GitHub Pages o painel usa as regras automáticas). Backups em SQL, Firebird ou <code>.rar</code> com senha continuam sendo abertos pelo chat.</div>
 <figure><img src="img/02-arquivo-vazio.png" alt="Etapa Arquivo vazia" loading="lazy"><figcaption>Etapa 1 antes de subir o arquivo. O aviso amarelo mostra dados de exemplo: eles somem quando você sobe a planilha real.</figcaption></figure>
 <figure><img src="img/03-arquivo-carregado.png" alt="Etapa Arquivo com planilha" loading="lazy"><figcaption>Com a planilha carregada, aparecem o nome do arquivo, linhas, colunas e o bloco <b>Preparar dados</b> (repetidos, filtros e regras da empresa).</figcaption></figure>
 <h3>Preparar dados: repetidos, filtros e regras</h3>
@@ -334,6 +347,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 
 <section id="faq">
 <h2>11. Problemas comuns</h2>
+<details><summary>A IA organizou errado. E agora?</summary><p>Use <b>Desfazer plano</b> para voltar às regras automáticas, ou corrija pelo <a href="#ia">Assistente IA</a> dizendo o que está errado (ele usa as mesmas ferramentas). Se o problema se repete com o mesmo tipo de arquivo, mande ao time para virar regra no painel.</p></details>
 <details><summary>Deu “Duplicate entry … for key PRIMARY”. E agora?</summary><p>O número do erro não está na planilha: é o código que o ERP gera. Acontece quando duas importações rodam ao mesmo tempo na mesma loja ou quando uma anterior entrou pela metade. Importe uma planilha por vez e, antes de reenviar, confira no estoque se parte dela já entrou para não duplicar. Se continuar com uma importação de cada vez, chame o suporte técnico.</p></details>
 <details><summary>O ERP recusou a planilha. O que faço?</summary><p>Mande a mensagem de erro ao time do painel: ela vira regra automática e entra no <a href="#banco">Banco de erros</a>. Para ajustar na hora, cole no <a href="#ia">Assistente IA</a>. Corrija, gere de novo e confira a etapa 6 até aparecer “Nenhum erro conhecido”.</p></details>
 <details><summary>“Linhas 16 a 19: O tipo de movimentação é obrigatório”</summary><p>Financeiro sem tipo. O painel deduz pelo texto, pelo sinal do valor ou pelo nome do arquivo. Se avisar que não identificou, preencha 1 (receita) ou 2 (despesa).</p></details>
@@ -390,6 +404,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <p>Este manual é atualizado sempre que o painel muda. Última coluna indica o que mudou na documentação.</p>
 <div class="tbl"><table>
 <tr><th>Painel</th><th>Data</th><th>Mudança no painel</th></tr>
+<tr><td>v145</td><td>10/12/2026</td><td>IA no comando: ao carregar, o Claude organiza o arquivo com a mesma lógica do chat (tipo, colunas, colunas calculadas, filtros com motivo, classificação por grupo) e mostra o quadro “Organização pela IA” com Refazer, Revisar e Desfazer; backup completo do GestãoClick (.zip) e JSON abrem direto no painel</td></tr>
 <tr><td>v144</td><td>10/12/2026</td><td>Produtos (e44): listas de aparelhos — “Custo em Estoque” vira custo, “ID do Aparelho” vira SKU, coluna Ativo (False = vendido) zera o estoque, produto com IMEI entra como aparelho; campos só de leitura não deslocam mais as colunas do modelo</td></tr>
 <tr><td>v143</td><td>10/12/2026</td><td>Financeiro (e43): coluna Situação/Status é lida — títulos Pagos/Concluídos sem data de pagamento entram pagos na data da compra; arquivos de despesas/compras são reconhecidos como financeiro e o título vira "Compra - fornecedor"</td></tr>
 <tr><td>v142</td><td>10/12/2026</td><td>OS (e42): reconhece relatórios com código "OS 000387" (antes todas as OS eram descartadas), colunas Valor/Custo/Preço Peças/Custo Peças/Técnicos; peça com valor e sem nome vira "Peças - <serviço>"</td></tr>

@@ -459,6 +459,7 @@ tbody tr:hover .pill{transform:scale(1.04)}
       <input id="file" type="file" multiple hidden>
       <div id="fileInfo"></div>
       <div id="loadInfo"></div>
+      <div id="aiPlan"></div>
       <div id="zipInfo"></div>
       <div id="driveIn"></div>
     </div>
@@ -681,11 +682,12 @@ function loadSources(list,isSample,append){
   const parsed=list.map(x=>{const p=parseAoa(x.aoa);return p&&Object.assign({name:x.name,sheet:x.sheet||''},p)}).filter(Boolean);
   if(!parsed.length){toast('Planilha vazia ou sem cabeçalho.');return}
   S.srcs=(append&&S.srcs.length&&!S.sample)?S.srcs.concat(parsed):parsed;
-  if(!append){S.join=null;S.cross=false}
+  if(!append){S.join=null;S.cross=false;S.ai=null}
   S.sample=!!isSample;S.fileName=S.srcs.length>1?S.srcs[0].name+' + '+(S.srcs.length-1)+' arquivo(s)':S.srcs[0].name;
   S.srcTotals=S.srcs.flatMap(p=>p.foot||[]);S.disc=S.srcs.flatMap(p=>(p.disc||[]).map(d=>Object.assign({src:p.name},d)));S.raw0=S.srcs.reduce((a,p)=>a+(p.raw0||p.rows.length),0);S.gate=null;S.pilot=null;S.userMap=false;S.regId=null;S.drive=null;S.dlCount=0;S.driveLog=[];
   rebuildData();S.scores=MODEL_ORDER.map(k=>({k,s:typeScore(k)})).sort((a,b)=>b.s-a.s);S.type=detectType();if(S.ccHint&&S.scores.some(x=>x.k===S.ccHint)){S.type=S.ccHint}S.ccHint=null;
-  autoMapAll();run()}
+  autoMapAll();const cq=!append&&list.length===1&&list[0].aiSaved;if(cq){S.ai=JSON.parse(JSON.stringify(cq.ai));S.type=cq.type;rebuildData();S.map=Object.assign({},cq.map);S.rules=Object.assign({},S.rules,cq.rules||{});S.userMap=true}
+  run();if(!cq&&!isSample&&AI_ON()&&IA.sample&&!IA.busy)setTimeout(()=>aiPlan(false),50)}
 const loadAoa=(aoa,name,isSample)=>loadSources([{name,aoa}],isSample,false);
 const keyOf=(v,extract)=>{let s=typeof v==='number'?String(Math.round(v)):String(v??'');if(extract){const m=s.match(/\d{3,}/);s=m?m[0]:s}return norm(s).replace(/^0+(?=\d)/,'')};
 function rebuildData(){
@@ -710,7 +712,7 @@ function rebuildData(){
   if(P.cancelOn&&P.cancelCol){const ci=headers.indexOf(P.cancelCol);if(ci>=0){const n0=rows.length;rows=rows.filter(r=>!/cancel/i.test(noacc(String(r[ci]))));S.preRemoved.cancel=n0-rows.length}}
   if(P.rangeCol&&(P.rangeFrom!==''||P.rangeTo!=='')){const ci=headers.indexOf(P.rangeCol);if(ci>=0){const n0=rows.length;const lo=P.rangeFrom===''?-Infinity:Number(P.rangeFrom),hi=P.rangeTo===''?Infinity:Number(P.rangeTo);
     rows=rows.filter(r=>{const d=String(typeof r[ci]==='number'?Math.round(r[ci]):r[ci]).replace(/\D/g,'');if(!d)return false;const n=Number(d);return n>=lo&&n<=hi});S.preRemoved.range=n0-rows.length}}
-  S.headers=headers;S.rows=rows}
+  S.headers=headers;S.rows=rows;try{aiApplyCols()}catch(e){}}
 function prepChanged(){const before=S.headers.join('|');rebuildData();if(!S.userMap||before!==S.headers.join('|')){S.userMap=false;autoMapAll()}run()}
 
 const PDFJS_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFW_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -804,6 +806,7 @@ function htmlToAoa(u8){try{let i=0;while(i<u8.length&&(u8[i]<=32||u8[i]===0xef||
 function fileToAoa(f){return new Promise(res=>{const rd=new FileReader();rd.onload=async e=>{const u8=new Uint8Array(e.target.result);
   try{
     if(/\.pdf$/i.test(f.name)||(u8[0]===0x25&&u8[1]===0x50&&u8[2]===0x44&&u8[3]===0x46)){try{res(await pdfToAoa(f));return}catch(er){toast('Não consegui ler '+f.name+': '+er.message);res(null);return}}
+    if(/\.json$/i.test(f.name)||((u8[0]===0x7b||u8[0]===0x5b)&&!/\.(csv|txt)$/i.test(f.name))){try{const tabs=jsonTables(JSON.parse(new TextDecoder('utf-8').decode(u8)),f.name);if(tabs.length){res(tabs.length===1?tabs[0]:tabs);return}}catch(er){if(/\.json$/i.test(f.name)){toast('Não consegui ler o JSON '+f.name+': '+er.message);res(null);return}}}
     {const h=htmlToAoa(u8);if(h){res({name:f.name,aoa:h});return}}
     let wb=null,err1=null;
     {/* CSV/TXT: ler como texto puro (o leitor padrão transforma "4.290,00" em 4,29 e "1,00" em 100) */
@@ -826,6 +829,7 @@ async function expandZips(files){const out=[],info=[];
     if(!/\.zip$/i.test(f.name)){out.push(f);continue}
     if(!window.JSZip){toast('Não consegui abrir o ZIP agora (biblioteca não carregou). Descompacte e suba as planilhas.');continue}
     try{const z=await JSZip.loadAsync(await f.arrayBuffer());const ents=[];
+      if(gcIsBackup(z)){const g=await gcBuild(z);g.tabs.forEach(t=>out.push({__aoa:true,name:t.name,aoa:t.aoa}));info.push({zip:f.name,gc:g.info,ents:g.tabs.map(t=>({path:t.name,base:t.name,ok:true,n:t.aoa.length-1}))});continue}
       for(const [path,e] of Object.entries(z.files)){if(e.dir)continue;const base=path.split('/').pop();if(!base||base[0]==='.'||/^__MACOSX\//.test(path))continue;
         const ok=SUP.test(base);ents.push({path,base,ok});
         if(ok){const blob=await e.async('blob');out.push(new File([blob],base))}}
@@ -834,7 +838,7 @@ async function expandZips(files){const out=[],info=[];
   S.zipInfo=info;renderZip();return out}
 function renderZip(){const el=$('#zipInfo');if(!el)return;const z=S.zipInfo||[];
   if(!z.length){el.innerHTML='';return}
-  el.innerHTML=z.map(x=>x.err?`<div class="banner">${esc(x.zip)}: ${esc(x.err)}</div>`:`<div class="drive" style="margin-top:8px"><b>${esc(x.zip)} · ${x.ents.length} arquivo(s) dentro</b><ul class="list">${x.ents.map(e=>`<li>${esc(e.path)} <span class="pill ${e.ok?'ok':'att'}">${e.ok?'será processado':'sem método de importação, ignorado'}</span></li>`).join('')}</ul></div>`).join('')}
+  el.innerHTML=z.map(x=>x.gc?`<div class="drive" style="margin-top:8px"><b>${esc(x.zip)} · backup do GestãoClick</b><ul class="list">${x.ents.map(e=>`<li>${esc(e.path)} <span class="pill ok">${INT(e.n)} linha(s)</span></li>`).join('')}</ul><p class="note" style="margin:4px 0 0">Montado com a mesma lógica do chat: vendas e OS canceladas fora (${INT(x.gc.canc)}, ${BRL(x.gc.cancVal)}), desconto rateado nos itens, preço principal = tabela mais usada nas vendas, contas a receber de cartão/PIX não confirmadas fora (${INT(x.gc.cartao)}). Cada tabela abre separada abaixo.</p></div>`:x.err?`<div class="banner">${esc(x.zip)}: ${esc(x.err)}</div>`:`<div class="drive" style="margin-top:8px"><b>${esc(x.zip)} · ${x.ents.length} arquivo(s) dentro</b><ul class="list">${x.ents.map(e=>`<li>${esc(e.path)} <span class="pill ${e.ok?'ok':'att'}">${e.ok?'será processado':'sem método de importação, ignorado'}</span></li>`).join('')}</ul></div>`).join('')}
 const tick=()=>new Promise(r=>setTimeout(r,30));
 function setLoad(p,t){S.load=p==null?null:{p,t};renderLoad()}
 function renderLoad(){const el=$('#loadInfo');if(!el)return;
@@ -851,7 +855,7 @@ async function readFiles(files,append){
     files=await expandZips(files);
     if(!files.length){setLoad(null);if((S.zipInfo||[]).length)toast('O ZIP não tem planilhas (.xlsx, .xls, .csv, .pdf ou binário legível) para processar.');return}
     setLoad(15,'Lendo '+files.length+' planilha'+(files.length>1?'s':'')+'...');await tick();
-    const list=[];let k=0;for(const f of files){const a=await fileToAoa(f);k++;if(a)list.push(a);setLoad(15+55*k/files.length,'Lendo '+f.name+' ('+k+' de '+files.length+')');await tick()}
+    const list=[];let k=0;for(const f of files){const a=f&&f.__aoa?{name:f.name,aoa:f.aoa,sheet:f.sheet||''}:await fileToAoa(f);k++;if(Array.isArray(a))list.push(...a);else if(a)list.push(a);setLoad(15+55*k/files.length,'Lendo '+f.name+' ('+k+' de '+files.length+')');await tick()}
     if(!list.length){setLoad(null);return}
     setLoad(78,'Organizando no padrão do MercadoPhone...');await tick();
     if(!append&&list.length>1){S.queue=list;S.qmode='sep';S.qi=0;S.qdone={};loadSources([list[0]],false,false)}
@@ -1007,7 +1011,7 @@ function runTransform(){
   const telAlt=(k==='clientes'||k==='fornecedores')?(S.headers||[]).findIndex((h,i)=>i!==S.map.tel&&/celular|whatsapp|\bcel\b/.test(noacc(String(h)).toLowerCase())):-1;
   const telF=(rec,row,key)=>{let raw=val(row,key);if(!isEmpty(raw)&&!/\d/.test(String(raw)))raw='';if(telAlt>=0&&(isEmpty(raw)||!fmtTel(raw))){const a=row[telAlt];if(!isEmpty(a)&&/\d/.test(String(a))&&fmtTel(a)){rec.chg.push(key);raw=a}}if(isEmpty(raw)){rec.out[key]='';return}const f=fmtTel(raw);if(f)put(rec,key,raw,f,{same:digits(raw)===digits(f)&&String(raw).trim()===f});else{rec.out[key]='';rec.tot++;rec.chg.push(key);rec.att.push('telefone inválido ('+cleanTxt(raw)+')')}};
 
-  S.rows.forEach((row,ri)=>{const rec=mkRec(ri+1);
+  const aiDisc=[];S.rows.forEach((row,ri)=>{if(S.ai&&S.ai.filters&&S.ai.filters.length){const w=aiDropWhy(row);if(w){aiDisc.push({n:ri+1,why:'IA: '+w,txt:row.filter(x=>!isEmpty(x)).slice(0,6).join(' | ').slice(0,140)});return}}const rec=mkRec(ri+1);
    if(k==='clientes'||k==='fornecedores'){
      const n=txt(rec,row,'nome');if(!n)rec.att.push('sem nome');
      docF(rec,row,'doc','000.000.000-00');
@@ -1099,7 +1103,7 @@ function runTransform(){
 
   if(k==='vendas'){buildSales(R)}
   else S.recs=R;
-  S.postRemoved=0;S.codCap=null;S.postDisc=[];const dtx=r=>Object.values(r.out||{}).filter(v=>!isEmpty(v)&&String(v).trim()!=='').slice(0,6).join(' | ').slice(0,140);const pd=(r,why)=>S.postDisc.push({n:'-',why,txt:dtx(r)});
+  S.postRemoved=aiDisc.length;S.codCap=null;S.postDisc=aiDisc.slice();const dtx=r=>Object.values(r.out||{}).filter(v=>!isEmpty(v)&&String(v).trim()!=='').slice(0,6).join(' | ').slice(0,140);const pd=(r,why)=>S.postDisc.push({n:'-',why,txt:dtx(r)});
   S.finDrop=[];if(k==='financeiro'){const n0=S.recs.length;S.recs=S.recs.filter(r=>{const nod=!r.out.venc&&!r.out.comp&&!r.out.dpag,nov=!(Number(r.out.val)>0)&&!(Number(r.out.vpag)>0),hdr=/relat[oó]rio|situa[cç][aã]o:|emiss[aã]o documento|emitido em|ordenado:|p[aá]gina \d|^total\b|saldo anterior/i.test(String(r.out.tit||'')+' '+String(r.out.pes||''));const zer=r.out.val!==''&&r.out.val!=null&&Number(r.out.val)===0&&!(Number(r.out.vpag)>0);const bad=zer||(r._notit&&(nov||nod))||(nod&&(nov||hdr))||(hdr&&nov)||(nod&&!String(r.out.pes||'').trim());if(bad){S.finDrop.push(r);pd(r,zer?'financeiro: valor R$ 0,00 (o ERP recusa: “Valor deve ser maior que zero”)':'financeiro: sem data/valor/título ou cabeçalho do relatório')}return !bad});S.postRemoved+=n0-S.recs.length}
   if(k==='produtos'){const n0=S.recs.length;{const ec={};S.recs.forEach(r=>{const e=r.out.ean;if(e)ec[e]=(ec[e]||0)+1});S.recs.forEach(r=>{const e=r.out.ean;if(e&&ec[e]>3){r.out.ean='';r.att.push('código de barras repetido em vários produtos (provável telefone/cabeçalho do relatório): limpo');if(!r.chg.includes('ean'))r.chg.push('ean')}})}S.recs=S.recs.filter(r=>{const foot=/^\s*(qtd\.?\s+(de\s+)?produtos?|total)\b/i.test(String(r.out.sku||'')+' '+String(r.out.modelo||''));const ok=!foot&&['modelo','imei','serial','sku','ean','custo','venda'].some(x=>!isEmpty(r.out[x])&&String(r.out[x]).trim()!==''&&String(r.out[x])!=='0'&&String(r.out[x])!=='0.00');if(!ok)pd(r,'produtos: linha sem nome, código nem valores');return ok});S.postRemoved+=n0-S.recs.length}
   if(k==='os'){const n0=S.recs.length;S.recs=S.recs.filter(r=>{let c=String(r.out.cod??'').trim().replace(/^#+\s*/,'').replace(/^(o\.?\s*s\.?|ordem(\s+de\s+servi[cç]o)?|n[º°o.]*)\s*[:#nº°-]*\s*/i,'').replace(/\.0+$/,'');if(/^0+\d/.test(c))c=String(parseInt(c,10));if(c&&/^\d+$/.test(c)&&c!==String(r.out.cod??'').trim()){r.iss.push('código "'+String(r.out.cod).trim()+'" virou '+c);r.out.cod=c}const okc=!c||/^\d+$/.test(c);if(!okc)pd(r,'os: código da OS não numérico');return okc});S.postRemoved+=n0-S.recs.length}
@@ -1698,7 +1702,7 @@ function renderSteps(){const el=$('#steps');if(!el)return;
   const regd=!!S.regId;
   const st=[['Arquivo',S.fileName||'-','done'],['Tipo',TYPES[S.type].name,'done'],['Colunas',`${mapped} de ${fields} ligadas`,'done'],['Verificação',c.att?`${INT(c.att)} para revisar`:(c.adj?`${INT(c.adj)} ajustes`:'tudo certo'),regd?'done':'now'],['Exportar',regd?'Registrada':'Drive e Slack',regd?'done':'']];
   el.innerHTML=st.map((x,i)=>`<li class="${x[2]}"><span class="b">${x[2]==='done'?'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>':i+1}</span><span style="min-width:0"><strong>${x[0]}</strong><small title="${esc(x[1])}">${esc(x[1])}</small></span></li>`).join('')}
-function run(keepMap){try{if(S.ccReq&&S.headers&&S.headers.length&&!S.sample){ccAdvance('em_andamento',S.ccReq)}}catch(e){}try{renderFalt()}catch(e){}runTransform();renderFile();renderPrep();renderType();renderSteps();renderMap();renderVer();renderRec();renderRep();renderConf();renderExp();try{renderBank()}catch(e){}try{refreshTab()}catch(e){}}
+function run(keepMap){try{if(S.ccReq&&S.headers&&S.headers.length&&!S.sample){ccAdvance('em_andamento',S.ccReq)}}catch(e){}try{renderFalt()}catch(e){}runTransform();renderFile();renderPrep();renderType();renderSteps();renderMap();renderVer();renderRec();renderRep();renderConf();renderExp();try{renderBank()}catch(e){}try{renderAiPlan()}catch(e){}try{refreshTab()}catch(e){}}
 
 
 /* ---------- empresa, histórico e relatório ---------- */
@@ -2547,7 +2551,7 @@ function errFromErp(er){let n=0;const KL={longo:'texto longo demais',inteiro:'pr
   if(n){errSave().then(()=>renderErr())}return n}
 
 const MANUAL_URL='https://claude.ai/artifact/PAJRZS5FTw8UCc37zpkvJD';
-const PROC_VER='v144 · 10/12/2026';
+const PROC_VER='v145 · 10/12/2026';
 const PROC=[
  ['Visão geral do fluxo',`<p>O painel recebe a planilha do cliente, reconhece o tipo, ajusta para o padrão dos modelos do MercadoPhone e mostra o que mudou. O processamento acontece no seu navegador; nada vai ao ERP sozinho.</p><p><b>Arquivo → Tipo e colunas → Verificação → Antes e depois → Relatório → Exportar e registrar.</b></p>`],
  ['1. Arquivo',`<ol><li>Preencha <b>Empresa</b>, <b>ID da loja (Unit ID)</b>, <b>Responsável</b> e <b>Sistema de origem</b>. Se a loja veio da Fila do CC, já vêm preenchidos.</li><li>Suba a planilha (.xlsx, .xls, .csv, .pdf com texto, .ods, .dbf, .dat ou .zip). No .zip o painel lista todas as planilhas antes de processar.</li><li>Em <b>Preparar dados</b>, escolha o que fazer com repetidas, canceladas e faixa de datas, e as regras da empresa (forma de pagamento e vendedor padrão). <b>Salvar perfil desta empresa</b> reaproveita nas próximas.</li></ol>`],
@@ -2648,6 +2652,7 @@ Regras:
 - Você NÃO altera o arquivo do cliente: as ferramentas mudam a cópia de trabalho do painel (células, mapeamento, regras) e o painel recalcula tudo na hora. O usuário pode desfazer.
 - Só corrija o que tem causa clara nos dados. Se faltar informação (ex.: de onde vem o valor de cada item), PERGUNTE em vez de inventar números. Nunca invente valores, CPFs, IMEIs ou preços.
 - Regras do ERP já conhecidas: código de venda é sempre número; uma venda pode ter vários itens com o mesmo código (um por linha, cada um com seu valor); toda venda precisa de ao menos um produto; EAN até 13 dígitos; datas dd/mm/aaaa; telefone e CEP formatados.
+- Ferramentas extras: profile_column (perfil de uma coluna), set_type (trocar o modelo), add_column (coluna calculada: juntar colunas, de-para, classificação por grupo) e drop_rows (tirar linhas com motivo, ex.: canceladas).
 - Depois de ajustar, chame get_state de novo para conferir e diga em 2-4 linhas o que mudou e o que ainda pede atenção. Linhas são numeradas a partir de 1 na planilha original (sem contar o cabeçalho).`;
 const iaCol=(c)=>{if(typeof c==='number'||/^\d+$/.test(String(c)))return +c;const n=norm(String(c));const i=S.headers.findIndex(h=>norm(h)===n);return i>=0?i:S.headers.findIndex(h=>norm(h).includes(n))};
 const iaFields=()=>{const T=TYPES[S.type];return T?T.fields:[]};
@@ -2669,7 +2674,7 @@ const IA_TOOLS=()=>[
  {name:'set_mapping',description:'Muda qual coluna do cliente alimenta um campo do ERP. campo = chave do campo (veja mapeamento em get_state, ex. "p_vu"); coluna = nome do cabeçalho ou null para desligar o campo.',inputSchema:{type:'object',properties:{campo:{type:'string'},coluna:{type:['string','null']}},required:['campo']},execute:(a)=>{const k=iaKey(a.campo);if(!k)throw new Error('campo "'+a.campo+'" não existe neste tipo');if(!IA.cur.map)IA.cur.map=Object.assign({},S.map);const ci=a.coluna==null?-1:iaCol(a.coluna);if(a.coluna!=null&&!(ci>=0))throw new Error('coluna "'+a.coluna+'" não existe');S.map[k]=ci;S.userMap=true;IA.cur.desc.push('campo '+k+' → '+(ci>=0?S.headers[ci]:'(nenhuma)'));iaChanged();return {ok:true}}},
  {name:'set_rule',description:'Muda uma regra padrão: custoIgualVenda (true/false), formaPadrao (texto, forma de pagamento quando vazia) ou vendedorPadrao (texto).',inputSchema:{type:'object',properties:{regra:{type:'string',enum:['custoIgualVenda','formaPadrao','vendedorPadrao']},valor:{}},required:['regra','valor']},execute:(a)=>{if(!['custoIgualVenda','formaPadrao','vendedorPadrao'].includes(a.regra))throw new Error('regra inválida');if(!IA.cur.rules)IA.cur.rules=Object.assign({},S.rules);S.rules[a.regra]=a.regra==='custoIgualVenda'?!!a.valor:String(a.valor);IA.cur.desc.push('regra '+a.regra+' = '+S.rules[a.regra]);iaChanged();return {ok:true}}}
 ];
-function iaUndoLast(){const u=IA.undo.pop();if(!u)return false;u.cells.slice().reverse().forEach(([ri,ci,old])=>{if(S.rows[ri])S.rows[ri][ci]=old});if(u.map)S.map=u.map;if(u.rules)S.rules=u.rules;iaChanged();return true}
+function iaUndoLast(){const u=IA.undo.pop();if(!u)return false;u.cells.slice().reverse().forEach(([ri,ci,old])=>{if(S.rows[ri])S.rows[ri][ci]=old});if(u.type)S.type=u.type;if(u.ai){S.ai=u.ai;rebuildData()}if(u.map)S.map=u.map;if(u.rules)S.rules=u.rules;iaChanged();return true}
 function iaMsg(cls,txt){const el=document.getElementById('iaChat');if(!el)return null;const d=document.createElement('div');d.className='iam '+cls;d.textContent=txt;el.appendChild(d);el.scrollTop=el.scrollHeight;return d}
 function iaCopyErr(code){return {not_granted:'Você não permitiu o uso do Claude neste painel.',sampling_disabled:'O Claude não está disponível para a sua conta.',rate_limited:'Muitas chamadas seguidas ou limite de uso atingido. Tente de novo daqui a pouco.',upstream_error:'Falha momentânea. Envie a mensagem de novo.',refused:'Não consegui atender esse pedido.',empty_completion:'Não veio resposta. Reformule o pedido.',prompt_too_large:'A conversa ficou grande demais. Clique em "Nova conversa".',session_expired:'Entre de novo no Claude e tente outra vez.',tools_unavailable:'Este ambiente não permite que o Claude mexa na planilha.'}[code]||'Não consegui falar com o Claude agora.'}
 async function iaSend(text){text=(text||'').trim();if(!text||IA.busy||!IA.sample)return;
@@ -2680,10 +2685,10 @@ async function iaSend(text){text=(text||'').trim();if(!text||IA.busy||!IA.sample
   IA.turns.push({role:'user',content:ctx.slice(0,12000)});if(IA.turns.length>14)IA.turns=IA.turns.slice(-14);
   while(IA.turns.length&&IA.turns[0].role!=='user')IA.turns.shift();
   iaSnapshotStart();const bub=iaMsg('a','Pensando…');IA.ctl=new AbortController();
-  try{const r=await IA.sample([{role:'user',content:IA_RULES}].concat(IA.turns),{tools:IA_TOOLS(),signal:IA.ctl.signal,modelTier:'default',onText:({text})=>{bub.textContent=text;const el=document.getElementById('iaChat');if(el)el.scrollTop=el.scrollHeight}});
+  try{const r=await IA.sample([{role:'user',content:IA_RULES}].concat(IA.turns),{tools:IA_TOOLS().concat(AI_TOOLS_EXTRA()),signal:IA.ctl.signal,modelTier:'default',onText:({text})=>{bub.textContent=text;const el=document.getElementById('iaChat');if(el)el.scrollTop=el.scrollHeight}});
     bub.textContent=r.text+(r.truncated?'\n\n(resposta cortada — peça menos de cada vez)':'');IA.turns.push({role:'assistant',content:r.text})}
   catch(e){if(e&&e.text)bub.textContent=e.text;else bub.remove();if(!e||e.code!=='cancelled')iaMsg('t',iaCopyErr(e&&e.code));if(e&&(e.code==='not_granted'||e.code==='sampling_disabled'||e.code==='not_declared'))IA.sample=null}
-  const c=IA.cur;IA.cur=null;if(c&&(c.cells.length||c.map||c.rules)){IA.undo.push(c);iaMsg('t','Alterações aplicadas: '+c.desc.join(' · ')+'. Veja em "Antes e depois" e "Verificação".')}
+  const c=IA.cur;IA.cur=null;if(c&&(c.cells.length||c.map||c.rules||c.ai||c.type)){IA.undo.push(c);iaMsg('t','Alterações aplicadas: '+c.desc.join(' · ')+'. Veja em "Antes e depois" e "Verificação".')}
   IA.busy=false;IA.ctl=null;iaUI()}
 function iaUI(){const el=document.getElementById('secIA');if(!el)return;const b=el.querySelector('#iaGo'),st=el.querySelector('#iaStop'),un=el.querySelector('#iaUndo'),ta=el.querySelector('#iaIn');if(!b)return;b.disabled=IA.busy;if(ta)ta.disabled=IA.busy;st.hidden=!IA.busy;un.hidden=!IA.undo.length||IA.busy;un.textContent='↩ Desfazer última ('+IA.undo.length+')'}
 function renderIA(){const el=document.getElementById('secIA');if(!el)return;
@@ -2700,9 +2705,136 @@ function renderIA(){const el=document.getElementById('secIA');if(!el)return;
   el.querySelector('#iaUndo').onclick=()=>{if(iaUndoLast()){iaMsg('t','Última alteração desfeita.');iaUI()}};
   el.querySelector('#iaNew').onclick=()=>{if(IA.busy)return;IA.turns=[];el.querySelector('#iaChat').innerHTML='';iaUI()};
   el.querySelectorAll('.iasug [data-s]').forEach(b=>b.onclick=()=>{el.querySelector('#iaIn').value=b.dataset.s;el.querySelector('#iaIn').focus()});iaUI()}
-(async()=>{try{IA.sample=await (window.claude&&window.claude.use?window.claude.use('sample'):null)}catch(e){IA.sample=null}IA.checked=true;try{const l=IA.sample&&IA.sample.limits?await IA.sample.limits().catch(()=>null):null;if(IA.sample&&l&&!l.tools)IA.sample=null}catch(e){}renderIA()})();
+/* ===== IA no comando (v145): o Claude organiza cada arquivo com a mesma lógica usada no chat ===== */
+S.ai=S.ai||null;
+const AI_ON=()=>{try{return localStorage.getItem('mp_ai_auto')!=='0'}catch(e){return true}};
+function aiFresh(){return {cols:[],filters:[],notes:'',status:'',log:[],ts:0}}
+function aiCellStr(v){return v==null?'':String(v).trim()}
+/* colunas derivadas criadas pela IA (concatenar, de-para, primeiro preenchido, extrair, constante) */
+function aiColValue(rule,row,hidx){const g=c=>{const i=hidx(c);return i>=0?row[i]:''};
+  try{switch(rule.tipo){
+    case 'concat':return (rule.colunas||[]).map(c=>aiCellStr(g(c))).filter(Boolean).filter((v,i,a)=>a.findIndex(x=>x.toLowerCase()===v.toLowerCase())===i).join(rule.separador==null?' ':rule.separador);
+    case 'primeiro':for(const c of rule.colunas||[]){const v=aiCellStr(g(c));if(v)return v}return '';
+    case 'constante':return rule.valor==null?'':rule.valor;
+    case 'extrair':{const m=aiCellStr(g(rule.coluna)).match(new RegExp(rule.regex,'i'));return m?(m[rule.grupo||1]||m[0]):''}
+    case 'mapa':{const src=(rule.colunas&&rule.colunas.length?rule.colunas.map(c=>aiCellStr(g(c))).join(' '):aiCellStr(g(rule.coluna)));const k=src.toLowerCase();
+      const mp=rule.mapa||{};for(const [a,b] of Object.entries(mp))if(String(a).trim().toLowerCase()===k)return b;
+      for(const x of rule.regex||[]){try{if(new RegExp(x.padrao,'i').test(src))return x.valor}catch(e){}}
+      return rule.padrao==null?(rule.manter?src:''):rule.padrao}
+    default:return ''}}catch(e){return ''}}
+function aiApplyCols(){if(!S.ai||!S.ai.cols||!S.ai.cols.length)return;const H=S.headers;
+  for(const c of S.ai.cols){let idx=H.findIndex(h=>norm(h)===norm(c.nome));const hidx=n=>{if(typeof n==='number')return n;const nn=norm(String(n));let i=H.findIndex(h=>norm(h)===nn);return i};
+    const vals=S.rows.map(r=>aiColValue(c,r,hidx));if(idx<0){H.push(c.nome);idx=H.length-1;S.rows.forEach((r,i)=>{while(r.length<idx)r.push('');r[idx]=vals[i]})}else S.rows.forEach((r,i)=>{r[idx]=vals[i]})}}
+function aiDropWhy(row){const F=S.ai&&S.ai.filters;if(!F||!F.length)return '';
+  for(const f of F){const i=S.headers.findIndex(h=>norm(h)===norm(f.coluna));if(i<0)continue;const v=aiCellStr(row[i]),lv=v.toLowerCase();
+    let hit=false;if(f.vazio&&!v)hit=true;if(!hit&&f.valores&&f.valores.length)hit=f.valores.some(x=>String(x).trim().toLowerCase()===lv);if(!hit&&f.regex){try{hit=new RegExp(f.regex,'i').test(v)}catch(e){}}
+    if(f.negar)hit=!hit;if(hit)return f.motivo||'removida pela IA'}return ''}
+function aiProfile(c){const i=iaCol(c);if(!(i>=0))throw new Error('coluna "'+c+'" não existe');const m=new Map();let vaz=0,nums=[];
+  S.rows.forEach(r=>{const v=aiCellStr(r[i]);if(!v){vaz++;return}m.set(v,(m.get(v)||0)+1);const n=money(v);if(!isNaN(n))nums.push(n)});
+  const top=[...m.entries()].sort((a,b)=>b[1]-a[1]);
+  return {coluna:S.headers[i],linhas:S.rows.length,preenchidas:S.rows.length-vaz,vazias:vaz,distintos:m.size,mais_frequentes:top.slice(0,40).map(([v,q])=>[iaTrim(v),q]),numerico:nums.length>S.rows.length*.5&&nums.length?{min:Math.min(...nums),max:Math.max(...nums),soma:Math.round(nums.reduce((a,b)=>a+b,0)*100)/100}:null}}
+const AI_TOOLS_EXTRA=()=>[
+ {name:'profile_column',description:'Perfil de uma coluna da planilha original: preenchidas, vazias, quantidade de valores distintos, os 40 valores mais frequentes com a contagem e, se for numérica, mínimo/máximo/soma. Use para entender status, situação, ativo, grupo/categoria, tipo, formas de pagamento e colunas de valor.',inputSchema:{type:'object',properties:{coluna:{type:'string'}},required:['coluna']},execute:a=>aiProfile(a.coluna)},
+ {name:'set_type',description:'Define o modelo do ERP deste arquivo: clientes, fornecedores, produtos, servicos, vendas, os ou financeiro. O painel refaz o mapeamento automático.',inputSchema:{type:'object',properties:{tipo:{type:'string',enum:['clientes','fornecedores','produtos','servicos','vendas','os','financeiro']}},required:['tipo']},execute:a=>{if(!TYPES[a.tipo])throw new Error('tipo inválido');if(S.type!==a.tipo){if(IA.cur&&IA.cur.type==null)IA.cur.type=S.type;S.type=a.tipo;S.userMap=false;autoMapAll();iaChanged();IA.cur&&IA.cur.desc.push('tipo → '+TYPES[a.tipo].name)}return {ok:true,mapeamento:iaState().mapeamento}}},
+ {name:'add_column',description:'Cria (ou substitui) uma coluna calculada na cópia de trabalho, que depois pode ser ligada a um campo com set_mapping. Tipos de regra: {"tipo":"concat","colunas":[...],"separador":" "} junta colunas (ex.: Marca+Modelo+Armazenamento+Cor); {"tipo":"primeiro","colunas":[...]} primeiro valor preenchido; {"tipo":"mapa","coluna":"Grupo","mapa":{"CELULARES":"0"},"regex":[{"padrao":"capa|pel[ií]cula","valor":"1"}],"padrao":"1","manter":false} de-para (use para classificação: produtos campo cls = 0 aparelho, 1 acessório, 2 peça, 3 serviço; vendas campo p_tipo = Celular/Acessório/Peça/Serviço); {"tipo":"extrair","coluna":"Obs","regex":"IMEI\\\\s*(\\\\d{15})","grupo":1}; {"tipo":"constante","valor":"Retirada"}.',inputSchema:{type:'object',properties:{nome:{type:'string'},regra:{type:'object'}},required:['nome','regra']},execute:a=>{const r=Object.assign({},a.regra||{});if(!['concat','primeiro','mapa','extrair','constante'].includes(r.tipo))throw new Error('tipo de regra inválido');r.nome=String(a.nome||'').trim()||'Coluna IA';
+   if(!S.ai)S.ai=aiFresh();if(IA.cur&&!IA.cur.ai)IA.cur.ai=JSON.parse(JSON.stringify(S.ai));S.ai.cols=S.ai.cols.filter(c=>norm(c.nome)!==norm(r.nome)).concat([r]);aiApplyCols();IA.cur&&IA.cur.desc.push('coluna "'+r.nome+'"');iaChanged();const p=aiProfile(r.nome);return {ok:true,perfil:{distintos:p.distintos,mais_frequentes:p.mais_frequentes.slice(0,15),vazias:p.vazias}}}},
+ {name:'drop_rows',description:'Tira do arquivo final as linhas que não devem ir para o ERP (canceladas, testes, rodapé de totais, perdas/baixas que não são venda, contas já recebidas nas vendas…). Critério por coluna: valores exatos, regex e/ou vazio; negar=true inverte (mantém só os que batem). Sempre informe o motivo. Devolve quantas linhas saem.',inputSchema:{type:'object',properties:{coluna:{type:'string'},valores:{type:'array',items:{type:'string'}},regex:{type:'string'},vazio:{type:'boolean'},negar:{type:'boolean'},motivo:{type:'string'}},required:['coluna','motivo']},execute:a=>{const i=iaCol(a.coluna);if(!(i>=0))throw new Error('coluna "'+a.coluna+'" não existe');if(a.regex){try{new RegExp(a.regex,'i')}catch(e){throw new Error('regex inválida')}}
+   if(!S.ai)S.ai=aiFresh();if(IA.cur&&!IA.cur.ai)IA.cur.ai=JSON.parse(JSON.stringify(S.ai));const f={coluna:S.headers[i],valores:a.valores||[],regex:a.regex||'',vazio:!!a.vazio,negar:!!a.negar,motivo:String(a.motivo||'removida pela IA')};S.ai.filters.push(f);
+   const n=S.rows.filter(r=>{const s=S.ai.filters;S.ai.filters=[f];const w=aiDropWhy(r);S.ai.filters=s;return !!w}).length;IA.cur&&IA.cur.desc.push(n+' linha(s) fora: '+f.motivo);iaChanged();return {ok:true,linhas_removidas:n,restantes:S.rows.length-S.rows.filter(r=>!!aiDropWhy(r)).length}}},
+ {name:'clear_ai_rules',description:'Apaga as colunas calculadas e os filtros criados pela IA neste arquivo (para recomeçar).',execute:()=>{if(IA.cur&&!IA.cur.ai)IA.cur.ai=JSON.parse(JSON.stringify(S.ai||aiFresh()));S.ai=aiFresh();rebuildData();iaChanged();return {ok:true}}}
+];
+const AI_PLAN_RULES=`Você é o organizador automático do painel "Organizador Mercadophone". Recebeu um arquivo exportado do sistema antigo de uma loja e precisa deixá-lo pronto para importar no ERP MercadoPhone, com a MESMA lógica do analista do time de importação. Trabalhe sozinho com as ferramentas; não faça perguntas.
+Passo a passo:
+1. get_state. Entenda o arquivo: que sistema/relatório é, o que é cada coluna. Use get_rows (primeiras linhas e algumas do meio) e profile_column nas colunas que decidem algo: status/situação/ativo, grupo/categoria/tipo, formas de pagamento, colunas de valor e datas.
+2. Tipo: confira se o modelo detectado é o certo (set_type). Se a tabela não é importável (funcionários, metas, configurações, logs), diga isso no resumo e pare.
+3. Mapeamento: cada campo do ERP precisa vir da coluna certa. Erros comuns: custo virando quantidade ("Custo em Estoque"), ID virando estado, data de entrega ou frete virando "Tipo de entrega", valor total da venda no lugar do valor do item, apelido curto no lugar do nome do produto. Corrija com set_mapping. Quando a informação está espalhada (Marca + Modelo + Armazenamento + Cor), crie add_column concat e ligue ao campo. Para vendas o produto é p_prod; para produtos, modelo.
+4. Linhas que NÃO vão para o ERP (drop_rows, sempre com motivo): vendas/OS canceladas; linhas de teste ("teste", "cliente exemplo"); rodapé de totais/resumos; "perda de produtos"/baixas de estoque que não são venda; em contas a receber, cartão e PIX não confirmados que são recebimento de venda já lançada (boleto/crediário/a combinar ficam). NÃO remova produtos inativos ou com estoque zerado: eles entram com estoque 0 (o painel lê a coluna Ativo).
+5. Classificação: se houver grupo/categoria, faça profile_column e crie add_column mapa grupo → tipo (produtos: campo cls com 0 aparelho, 1 acessório, 2 peça, 3 serviço; vendas: campo p_tipo com Celular/Acessório/Peça/Serviço). Grupos de celulares/seminovos/tablets = aparelho; capas, películas, cabos, fones, perfumes etc. = acessório; peças de reposição = peça; mão de obra/troca/reparo = serviço. Use regex para exceções evidentes no nome (ex.: capa "Space iPhone" é acessório). Item com IMEI é aparelho.
+6. Valores: prefira o preço de varejo/à vista como Valor Venda. Situação "pago/concluída" sem data de pagamento o painel já lança como pago (campo stp). Nunca invente valores, CPFs, IMEIs ou preços; não altere células, exceto erro evidente e pontual.
+7. Confira: get_state e get_output com apenas_com_aviso=true. Se algum aviso tem causa clara, corrija.
+Resposta final (português, até 10 linhas, sem markdown pesado): 1ª linha = o que é o arquivo e o tipo escolhido; depois as decisões (colunas ligadas, filtros com quantidades, classificação) e por fim o que ainda precisa de atenção do analista.`;
+async function aiPlan(manual,review){if(!IA.sample||IA.busy||!S.headers.length||S.sample)return;
+  if(!S.ai)S.ai=aiFresh();S.ai.status='run';S.ai.log=[];renderAiPlan();IA.busy=true;try{iaUI()}catch(e){}
+  iaSnapshotStart();IA.cur.type=null;IA.cur.ai=JSON.parse(JSON.stringify(S.ai));IA.cur.map=Object.assign({},S.map);IA.cur.rules=Object.assign({},S.rules);IA.ctl=new AbortController();
+  const tools=IA_TOOLS().concat(AI_TOOLS_EXTRA()).map(t=>Object.assign({},t,{execute:async a=>{S.ai.log.push(t.name);renderAiPlan();return t.execute(a)}}));
+  const ask=review?'Revise a planilha já organizada: confira tipo, mapeamento, filtros e classificação, olhe os avisos e corrija o que tiver causa clara. Responda com o resumo do que conferiu e mudou.':('Organize este arquivo: '+S.fileName+(S.srcs&&S.srcs[0]&&S.srcs[0].sheet?' (aba '+S.srcs[0].sheet+')':'')+'.');
+  try{const r=await IA.sample([{role:'user',content:AI_PLAN_RULES+'\n\n'+ask}],{tools,signal:IA.ctl.signal,modelTier:'default'});
+    S.ai.notes=r.text||'';S.ai.status='done';S.ai.ts=Date.now();try{const it=S.queue&&S.queue[S.qi];if(it&&S.srcs.length===1&&it.name===S.srcs[0].name)it.aiSaved={ai:JSON.parse(JSON.stringify(S.ai)),type:S.type,map:Object.assign({},S.map),rules:Object.assign({},S.rules)}}catch(e){}}
+  catch(e){S.ai.status='err';S.ai.notes=(e&&e.code==='cancelled')?'Organização pela IA interrompida.':iaCopyErr(e&&e.code);if(e&&(e.code==='not_granted'||e.code==='sampling_disabled'||e.code==='not_declared'))IA.sample=null}
+  const c=IA.cur;IA.cur=null;if(c){c.plan=true;IA.undo.push(c)}IA.busy=false;IA.ctl=null;try{iaUI()}catch(e){}run(true);renderAiPlan()}
+function aiUndoPlan(){for(let i=IA.undo.length-1;i>=0;i--){if(IA.undo[i].plan){const u=IA.undo.splice(i,1)[0];u.cells.slice().reverse().forEach(([ri,ci,old])=>{if(S.rows[ri])S.rows[ri][ci]=old});if(u.type)S.type=u.type;S.ai=u.ai||aiFresh();rebuildData();if(u.map)S.map=u.map;if(u.rules)S.rules=u.rules;S.ai.status='undone';run(true);renderAiPlan();return true}}return false}
+function renderAiPlan(){const el=document.getElementById('aiPlan');if(!el)return;const a=S.ai;const on=AI_ON();
+  const tog=`<label class="chk" style="display:inline-flex;gap:6px;align-items:center;font-size:13px"><input type="checkbox" id="aiAuto" ${on?'checked':''}> Organizar com IA ao carregar</label>`;
+  if(!IA.sample){el.innerHTML=S.headers.length&&!S.sample?`<div class="note" style="margin-top:8px">${IA.checked?'Organização pela IA indisponível aqui (abra pelo link do artefato no Claude). O painel usou as regras automáticas.':'Verificando a IA…'}</div>`:'';return}
+  if(!S.headers.length||S.sample){el.innerHTML=`<div class="note" style="margin-top:8px">${tog}</div>`;const cb=el.querySelector('#aiAuto');if(cb)cb.onchange=()=>{try{localStorage.setItem('mp_ai_auto',cb.checked?'1':'0')}catch(e){}};return}
+  const st=a&&a.status;const steps=a&&a.log&&a.log.length?a.log.slice(-6).join(' → '):'';
+  const body=st==='run'?`<p class="note" style="margin:6px 0">O Claude está organizando o arquivo como no chat… ${esc(steps)}</p><button type="button" class="btn alt sm" id="aiStop">Parar</button>`
+   :st==='done'?`<pre class="ai-notes" style="white-space:pre-wrap;margin:6px 0;font:inherit">${esc(a.notes||'')}</pre>${(a.filters||[]).length||(a.cols||[]).length?`<p class="note" style="margin:0">${(a.filters||[]).length} filtro(s) e ${(a.cols||[]).length} coluna(s) calculada(s) da IA aplicados.</p>`:''}`
+   :st==='err'?`<p class="note" style="margin:6px 0">${esc(a.notes||'')}</p>`:st==='undone'?`<p class="note" style="margin:6px 0">Plano da IA desfeito. O painel voltou às regras automáticas.</p>`:`<p class="note" style="margin:6px 0">Ainda não organizado pela IA.</p>`;
+  el.innerHTML=`<div class="drive" style="margin-top:10px"><b>Organização pela IA</b>${body}<div class="row-actions" style="margin-top:6px">${st==='run'?'':`<button type="button" class="btn sm" id="aiRun">${st==='done'?'Refazer com IA':'Organizar com IA'}</button>${st==='done'?'<button type="button" class="btn alt sm" id="aiRev">Revisar com IA</button><button type="button" class="btn alt sm" id="aiUndo">Desfazer plano</button>':''}`}${tog}</div></div>`;
+  const b=(id,f)=>{const x=el.querySelector('#'+id);if(x)x.onclick=f};b('aiRun',()=>aiPlan(true));b('aiRev',()=>aiPlan(true,true));b('aiUndo',()=>{if(aiUndoPlan())toast('Plano da IA desfeito.')});b('aiStop',()=>{try{IA.ctl&&IA.ctl.abort()}catch(e){}});
+  const cb=el.querySelector('#aiAuto');if(cb)cb.onchange=()=>{try{localStorage.setItem('mp_ai_auto',cb.checked?'1':'0')}catch(e){}}}
+/* ===== Backup do GestãoClick (zip com pastas clientes/, produtos/, vendas/…): mesma lógica do chat ===== */
+const gcNum=v=>{if(v==null||v==='')return 0;if(typeof v==='number')return v;const s=String(v).trim();const n=s.includes(',')?parseFloat(s.replace(/\./g,'').replace(',','.')):parseFloat(s);return isNaN(n)?0:n};
+function gcIsBackup(z){const p=Object.keys(z.files);return p.some(x=>/(^|\/)vendas\/vendas_historicos(_\d+)?\.xlsx$/i.test(x))&&p.some(x=>/(^|\/)clientes\/clientes(_\d+)?\.xlsx$/i.test(x))}
+async function gcRead(z,base){const re=new RegExp('(^|/)'+base.replace(/\//g,'\\/')+'(_(\\d+))?\\.xlsx$','i');const nOf=p=>+((p.match(/_(\d+)\.xlsx$/i)||[])[1]||0);
+  const ents=Object.keys(z.files).filter(p=>re.test(p)).sort((a,b)=>nOf(a)-nOf(b));let h=[],out=[];
+  for(const p of ents){const u8=await z.files[p].async('uint8array');const wb=XLSX.read(u8,{type:'array',cellDates:false});const a=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,raw:true,defval:null});if(!a.length)continue;h=a[0];out=out.concat(a.slice(1).filter(r=>r.some(x=>x!==null&&x!=='')))}
+  return [h,out]}
+async function gcBuild(z){const T=[];const s=v=>v==null?'':String(v);const up=v=>s(v).trim().toUpperCase();const info={canc:0,cancVal:0,cartao:0};
+  {const [,C]=await gcRead(z,'clientes/clientes');const [,E]=await gcRead(z,'clientes/clientes_enderecos');const end=new Map(E.map(r=>[s(r[0]),r]));
+   T.push({name:'clientes (backup GestãoClick).xlsx',aoa:[['Nome','CPF/CNPJ','E-mail','Telefone','Cep','Rua','Numero','Bairro','Cidade','Estado','Data de Nascimento','Observação']].concat(C.map(r=>{const e=end.get(s(r[0]))||[];const obs=[];if(r[6]&&r[2]&&r[6]!==r[2])obs.push('Razão social: '+r[6]);if(r[4])obs.push('RG: '+r[4]);if(r[9])obs.push('IE: '+r[9]);if(r[12]&&r[13]&&r[12]!==r[13])obs.push('Telefone fixo: '+r[12]);if(e[5])obs.push('Complemento: '+e[5]);return [r[2]||r[6],r[3]||r[8],r[14],r[13]||r[12],e[2],e[3],e[4],e[6],e[7],e[8],r[5],obs.join(' | ')]}))})}
+  {const [,F]=await gcRead(z,'fornecedores/fornecedores');const [,FE]=await gcRead(z,'fornecedores/fornecedores_enderecos');const fe=new Map(FE.map(r=>[s(r[0]),r]));
+   const addr=e=>{if(!e)return '';const a=[e[3],e[4],e[5],e[6]].filter(Boolean).join(', '),b=[e[7],e[8]].filter(Boolean).join(' - ');return [a,b,e[2]?'CEP '+e[2]:''].filter(Boolean).join(' - ')};
+   if(F.length)T.push({name:'fornecedores (backup GestãoClick).xlsx',aoa:[['Nome','CPF/CNPJ','E-mail','Telefone','Endereço']].concat(F.map(r=>[r[3],r[5]||r[4],r[6],r[8]||r[7],addr(fe.get(s(r[0])))]))})}
+  {const [,SV]=await gcRead(z,'servicos/servicos');if(SV.length)T.push({name:'servicos (backup GestãoClick).xlsx',aoa:[['Descrição','Valor custo','Valor cobrança','Código interno']].concat(SV.map(r=>[r[0],0,gcNum(r[2]),r[1]]))})}
+  const [,V]=await gcRead(z,'vendas/vendas');const [,I]=await gcRead(z,'vendas/vendas_produtos');const [,VS]=await gcRead(z,'vendas/vendas_servicos');const [,PG]=await gcRead(z,'vendas/vendas_pagamentos');const [,H]=await gcRead(z,'vendas/vendas_historicos');
+  const sit=new Map();H.forEach(r=>sit.set(s(r[0]),up(r[3])));
+  {const [PH,PR]=await gcRead(z,'produtos/produtos');const pcols=PH.map((h,i)=>[h,i]).filter(([h,i])=>String(h||'').startsWith('Valor ')&&i>20).map(x=>x[1]);const use=new Map();I.forEach(r=>use.set(s(r[3]),(use.get(s(r[3]))||0)+1));const order=pcols.slice().sort((a,b)=>(use.get(String(PH[b]).slice(6))||0)-(use.get(String(PH[a]).slice(6))||0));
+   T.push({name:'produtos (backup GestãoClick).xlsx',aoa:[['Modelo Aparelho','Categoria','SKU','Código de Barras (EAN-13)','Valor Custo','Valor Venda','Valor Venda 2','Valor Venda 3','Quantidade','Quantidade mínima','NCM','CEST','Observação']].concat(PR.map(r=>[r[4],r[3],r[0],r[1],gcNum(r[10])].concat([0,1,2].map(k=>order[k]!=null?gcNum(r[order[k]]):null)).concat([gcNum(r[20]),gcNum(r[18]),r[21],r[23],r[5]||r[16]])))})}
+  {const its=new Map(),pgs=new Map();const push=(m,k,v)=>{k=s(k);if(!m.has(k))m.set(k,[]);m.get(k).push(v)};
+   I.forEach(r=>push(its,r[0],[r[1],gcNum(r[2]),gcNum(r[4]),gcNum(r[5]),null]));VS.forEach(r=>push(its,r[0],[r[1],gcNum(r[2]),gcNum(r[3]),gcNum(r[4]),'Serviço']));PG.forEach(r=>push(pgs,r[0],r));
+   const rows=[];V.forEach(v=>{const k=s(v[0]);const st=sit.get(k);if(st==='CANCELADA'){info.canc++;info.cancVal+=gcNum(v[7]);return}
+     const obs=[st&&st!=='CONCRETIZADA'?'Situação no sistema antigo: '+st.charAt(0)+st.slice(1).toLowerCase():null,v[14],v[15]].filter(Boolean);
+     const L=(its.get(k)||[]).map(x=>x.slice());let disc=gcNum(v[6]);for(const l of L){if(disc<=.005)break;const room=l[2]*l[1]-l[3];const t=Math.min(room,disc);l[3]+=t;disc-=t}
+     L.forEach(i=>rows.push([k,v[1],v[8],v[2],v[9],obs.join(' | '),i[0],i[4],i[1],i[2],i[3],null,null,null]));
+     const agg=new Map();(pgs.get(k)||[]).forEach(p=>{const a=agg.get(s(p[3]))||[0,0];a[0]+=gcNum(p[2]);a[1]++;agg.set(s(p[3]),a)});agg.forEach(([val,n],f)=>rows.push([k,null,null,null,null,null,null,null,null,null,null,f,Math.round(val*100)/100,n>1?n+'x':null]))});
+   T.push({name:'vendas (backup GestãoClick).xlsx',aoa:[['Código','Nome Cliente','Vendedor','Data','Canal de venda','Observações','Produto','Tipo de Produto','Quantidade','Valor Unitário','Desconto','Forma de pagamento','Valor do pagamento','Detalhes']].concat(rows)})}
+  {const [,OS]=await gcRead(z,'ordens_servicos/ordens_servicos');if(OS.length){const [,OP]=await gcRead(z,'ordens_servicos/ordens_servicos_produtos');const [,OSV]=await gcRead(z,'ordens_servicos/ordens_servicos_servicos');const [,OG]=await gcRead(z,'ordens_servicos/ordens_servicos_pagamentos');const [,OE]=await gcRead(z,'ordens_servicos/ordens_servicos_equipamentos');const [,OST]=await gcRead(z,'ordens_servicos/ordens_servicos_situacoes');
+   const st=new Map(),fim=new Map();OST.forEach(r=>{st.set(s(r[0]),up(r[3]));fim.set(s(r[0]),s(r[1]).slice(0,10))});const grp=(A,f)=>{const m=new Map();A.forEach(r=>{const k=s(r[0]);if(!m.has(k))m.set(k,[]);m.get(k).push(f(r))});return m};
+   const op=grp(OP,r=>[r[1],gcNum(r[2]),gcNum(r[4]),gcNum(r[5])]),osv=grp(OSV,r=>[r[1],gcNum(r[2]),gcNum(r[3]),gcNum(r[4])]),og=grp(OG,r=>r),eq=new Map(OE.map(r=>[s(r[0]),r]));
+   const hdr=['Código','Nome Cliente','Vendedor','Data Criação','Data Finalização','Data Prazo','Defeito','Diagnóstico','Observação cliente','Observação interna','Solução','Situação'];[1,2,3].forEach(n=>hdr.push(`Peça ${n} · nome`,`Peça ${n} · qtd`,`Peça ${n} · custo`,`Peça ${n} · venda`));[1,2,3].forEach(n=>hdr.push(`Serviço ${n}`,`Serviço ${n} · custo`,`Serviço ${n} · cobrança`));[1,2,3].forEach(n=>hdr.push(`Forma de pagamento ${n}`,`Valor ${n}`));hdr.push('Aparelho 1 · nome','Aparelho 1 · IMEI/Serial');
+   const rows=[];OS.forEach(o=>{const k=s(o[0]);const sk=st.get(k)||'';if(sk==='CANCELADA'){info.canc++;info.cancVal+=gcNum(o[7]);return}
+     let P=(op.get(k)||[]).map(([a,q,vu,ds])=>[a,q,vu*q-ds]),Sv=(osv.get(k)||[]).map(([a,q,vu,ds])=>[a,q,vu*q-ds]);let disc=gcNum(o[6]);for(const L of [P,Sv])for(const l of L){const t=Math.min(l[2],disc);l[2]-=t;disc-=t}
+     if(P.length>3){const ex=P.slice(2);P=P.slice(0,2).concat([[ex.map(x=>x[1]!==1?x[0]+' ('+x[1]+'x)':x[0]).join(' + '),1,ex.reduce((a,x)=>a+x[2],0)]])}
+     const e=eq.get(k)||[];const ap=[e[1],e[2],e[3]].filter(Boolean).join(' ');const diag=[e[9],e[5]&&'Condições: '+e[5],e[7]&&'Acessórios: '+e[7]].filter(Boolean).join('; ');const oint=[o[15],e[10]&&'Garantia: '+e[10],sk.startsWith('GARANTIA')&&'Situação no sistema antigo: '+sk.charAt(0)+sk.slice(1).toLowerCase()].filter(Boolean).join('; ');
+     const sit_=['EM ANDAMENTO','EM ANÁLISE','GARANTIA - ANÁLISE'].includes(sk)?'Em andamento':sk==='EM ABERTO'?'Em aberto':'Finalizada';
+     const row=[k,o[1],o[8],o[2],sit_==='Finalizada'?fim.get(k):null,o[3],e[6],diag,o[14],oint,e[8],sit_];
+     for(let n=0;n<3;n++){const p=P[n];row.push(...(p?[p[0],p[1],0,p[1]?Math.round(p[2]/p[1]*100)/100:p[2]]:[null,null,null,null]))}
+     for(let n=0;n<3;n++){const x=Sv[n];row.push(...(x?[x[0],0,Math.round(x[2]*100)/100]:[null,null,null]))}
+     const agg=new Map();(og.get(k)||[]).forEach(p=>agg.set(s(p[3]),(agg.get(s(p[3]))||0)+gcNum(p[2])));const pl=[...agg.entries()];for(let n=0;n<3;n++)row.push(...(pl[n]?[pl[n][0],Math.round(pl[n][1]*100)/100]:[null,null]));
+     row.push(ap||null,e[4]||null);rows.push(row)});
+   T.push({name:'ordens de servico (backup GestãoClick).xlsx',aoa:[hdr].concat(rows)})}}
+  {const [,CP]=await gcRead(z,'contas_pagar/contas_pagar');const [,CR]=await gcRead(z,'contas_receber/contas_receber');const vcli=new Map(V.map(v=>[s(v[0]),v[1]]));
+   const fin=(r,tipo)=>{const pago=r[1]==='Confirmado';return [r[0],gcNum(r[10]),r[4]||(tipo==='Despesa'?'Fornecedor':'Cliente'),r[11],r[12],tipo,r[2],r[14],pago?gcNum(r[10]):null,pago?r[13]:null,r[17]]};
+   const rows=CP.map(r=>fin(r,'Despesa'));CR.forEach(r=>{if(r[1]==='Confirmado')return;const fm=up(r[14]);if(/CART|CREDITO|CRÉDITO|DÉBITO|DEBITO/.test(fm)||fm==='PIX'){info.cartao++;return}const x=fin(r,'Receita');const m=s(r[0]).match(/Venda de nº (\d+)/);if(m&&!r[4])x[2]=vcli.get(m[1])||x[2];rows.push(x)});
+   if(rows.length)T.push({name:'financeiro (backup GestãoClick).xlsx',aoa:[['Título','Valor Total','Pessoa (Nome)','Data de Vencimento','Data de Competência','Tipo de Movimentação','Nome da categoria','Forma de Pagamento','Valor Pagamento','Data de Pagamento','Observações']].concat(rows)})}
+  return {tabs:T,info}}
+/* ===== JSON: cada lista de registros vira uma tabela; itens dentro do registro (ex.: itens da venda) viram linhas ===== */
+function jsonTables(obj,fname){const out=[];const isObjArr=a=>Array.isArray(a)&&a.length>0&&a.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)).length>=a.length*.8;
+  const flat=(o,pre,acc,depth)=>{for(const [k,v] of Object.entries(o||{})){const kk=pre?pre+'.'+k:k;if(/^(image|images|foto|fotos|photo|photos|signature|assinatura|avatar|thumbnail)$/i.test(k))continue;
+      if(v&&typeof v==='object'&&!Array.isArray(v)){if(depth<3)flat(v,kk,acc,depth+1)}else if(Array.isArray(v)){if(!isObjArr(v))acc[kk]=v.filter(x=>x==null||typeof x!=='object').join(', ');else if(depth>0)acc[kk]=v.length+' item(ns)'}
+      else{if(typeof v==='string'&&v.length>400)continue;acc[kk]=v}}return acc};
+  const tab=(name,arr)=>{const cnt={};arr.slice(0,300).forEach(o=>Object.entries(o||{}).forEach(([k,v])=>{if(isObjArr(v))cnt[k]=(cnt[k]||0)+1}));const exk=Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(x=>x[0])[0]||null;
+    const rows=[];arr.forEach(o=>{if(!o||typeof o!=='object')return;const base=flat(o,'',{},0);const kids=exk&&isObjArr(o[exk])?o[exk]:null;if(kids)kids.forEach((ch,i)=>{const r=Object.assign({},base,flat(ch,exk,{},1));if(i>0)r['_item']=i+1;rows.push(r)});else rows.push(base)});
+    if(!rows.length)return;const cols=[],seen=new Set();rows.forEach(r=>Object.keys(r).forEach(k=>{if(!seen.has(k)){seen.add(k);cols.push(k)}}));
+    out.push({name:fname.replace(/\.json$/i,'')+' · '+name+'.json',aoa:[cols].concat(rows.map(r=>cols.map(c=>r[c]==null?'':r[c]))),sheet:name})};
+  if(Array.isArray(obj)){if(isObjArr(obj))tab('dados',obj)}else if(obj&&typeof obj==='object')for(const [k,v] of Object.entries(obj)){if(isObjArr(v))tab(k,v);else if(v&&typeof v==='object'&&!Array.isArray(v))for(const [k2,v2] of Object.entries(v))if(isObjArr(v2))tab(k+'.'+k2,v2)}
+  return out}
+
+(async()=>{try{IA.sample=await (window.claude&&window.claude.use?window.claude.use('sample'):null)}catch(e){IA.sample=null}IA.checked=true;try{const l=IA.sample&&IA.sample.limits?await IA.sample.limits().catch(()=>null):null;if(IA.sample&&l&&!l.tools)IA.sample=null}catch(e){}renderIA();try{renderAiPlan()}catch(e){}})();
 try{const sy=$('#sistema');if(sy){sy.addEventListener('change',()=>{if(S.headers.length){S.userMap=false;autoMapAll();run()}});sy.addEventListener('focus',fillSisList)}fillSisList()}catch(e){}
-window.__painel={bankCheck,IA,IA_TOOLS,iaState,iaUndoLast,iaSnapshotStart,MAPS,applyMapa,saveMapa,autoMapAll,parseErp,learnFrom,constrFor,autoMap,makePreview,makeBefore,openPreview,HISTREF:()=>HIST,S,buildWorkbook,cleanName,lotBytes,summaryText,slackMention,slackText};
+window.__painel={renderAiPlan,qGo,aiPlan,aiUndoPlan,gcBuild,jsonTables,bankCheck,IA,IA_TOOLS,iaState,iaUndoLast,iaSnapshotStart,MAPS,applyMapa,saveMapa,autoMapAll,parseErp,learnFrom,constrFor,autoMap,makePreview,makeBefore,openPreview,HISTREF:()=>HIST,S,buildWorkbook,cleanName,lotBytes,summaryText,slackMention,slackText};
 S.fileName='exemplo_vendas.xlsx';
 loadAoa(SAMPLE,'exemplo_vendas.xlsx',true);
 })();
