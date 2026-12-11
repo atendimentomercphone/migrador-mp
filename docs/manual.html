@@ -76,7 +76,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <div class="eyebrow">Guia completo · Migração de dados</div>
 <h1>Manual do Organizador Mercadophone</h1>
 <p class="lead">Como transformar a planilha de um cliente no modelo de importação do MercadoPhone: do arquivo bruto até a importação confirmada, sem repetir os erros que já recusaram planilhas antes.</p>
-<div class="meta"><span>Versão do painel: v147</span><span>Atualizado em 11/12/2026</span><span>Prints reais do painel</span></div>
+<div class="meta"><span>Versão do painel: v148</span><span>Atualizado em 11/12/2026</span><span>Prints reais do painel</span></div>
 </header>
 
 <section id="visao">
@@ -247,6 +247,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <tr><td>e44</td><td>Lista de aparelhos: custo virava quantidade e aparelhos vendidos entravam</td><td>“Custo em Estoque” vira custo, “ID do Aparelho” vira SKU, coluna Ativo = False (vendido) fica com estoque 0, produto com IMEI entra como aparelho</td></tr>
 <tr><td>e45</td><td>Rodapé do relatório (FORMAS DE PAGAMENTOS, PIX:, Lucro:…) virava registro; “------” virava nome ou documento</td><td>Linhas só com um rótulo de resumo saem na lista de descartes como “rodapé/resumo do relatório”; células só com traços contam como vazias</td></tr>
 <tr><td>e46</td><td>Películas/blindagens entravam como Celular; categoria “Sem identificação” ia para o ERP; SKU repetido</td><td>Tipo da origem (Películas, Capas, Acessórios) manda: vira Acessório; tipo com nome de aparelho vira Celular; marcadores de vazio na categoria, subcategoria e marca são limpos; SKU repetido em produto diferente ganha -2</td></tr>
+<tr><td>e47</td><td>CPF inválido (códigos internos no campo CPF) e cliente genérico “Não informado”</td><td>CPF/CNPJ com dígito verificador inválido vira 000.000.000-00 com aviso; “Não informado”/“Consumidor final” sai como descarte; “Não informado” nos outros campos fica vazio</td></tr>
 <tr><td>e43</td><td>Data de pagamento vazia em despesas/compras já pagas (Status “Concluída”)</td><td>Lê a coluna Situação/Status: Pago, Concluída, Quitado… sem data de pagamento entram pagos pelo valor total na data da compra; aberto, pendente e cancelado não mudam</td></tr>
 <tr><td>e42</td><td>Painel não identificou a planilha de OS (código “OS 000387”)</td><td>Tira o prefixo OS/Nº e os zeros do código; Valor vira cobrança do serviço, Custo o custo; Preço/Custo Peças vão para a peça (sem nome vira “Peças - &lt;serviço&gt;”)</td></tr>
 <tr><td>e41</td><td>Venda código “NNNN”: A coluna Tipo de Entrega é obrigatória</td><td>Tipo de entrega sai só como Retirada ou Entrega (vazio, 0, data ou valor viram Retirada)</td></tr>
@@ -406,6 +407,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <p>Este manual é atualizado sempre que o painel muda. Última coluna indica o que mudou na documentação.</p>
 <div class="tbl"><table>
 <tr><th>Painel</th><th>Data</th><th>Mudança no painel</th></tr>
+<tr><td>v148</td><td>11/12/2026</td><td>Clientes (e47): CPF/CNPJ com dígito verificador inválido vira 000.000.000-00 com aviso; cadastro genérico “Não informado”/“Consumidor final” sai como descarte; “Não informado” em cidade, Instagram e outros campos fica vazio; 000.000.000-00 não conta mais como CPF repetido</td></tr>
 <tr><td>v147</td><td>11/12/2026</td><td>Produtos (e46): películas, blindagens e capas entram como Acessório mesmo com o nome do iPhone; tipo da origem com nome de aparelho (iphone, ipad, xiaomi, apple watch) vira Celular; “Frotal” é peça; categoria/subcategoria/marca “Sem identificação”, “Não informado” ou “-” ficam vazias; SKU repetido em produtos diferentes ganha sufixo -2</td></tr>
 <tr><td>v146</td><td>10/12/2026</td><td>Todos (e45): linhas de rodapé de relatórios (FORMAS DE PAGAMENTOS, PIX:, Ticket médio:, Lucro:…) saem como resumo em vez de virar registro; células só com traços ("------") contam como vazias; “Prazo de entrega” com data não gera mais aviso de tipo de entrega; descartes de linhas não desalinham mais as vendas</td></tr>
 <tr><td>v145</td><td>10/12/2026</td><td>IA no comando: ao carregar, o Claude organiza o arquivo com a mesma lógica do chat (tipo, colunas, colunas calculadas, filtros com motivo, classificação por grupo) e mostra o quadro “Organização pela IA” com Refazer, Revisar e Desfazer; backup completo do GestãoClick (.zip) e JSON abrem direto no painel</td></tr>
