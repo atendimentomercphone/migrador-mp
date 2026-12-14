@@ -717,7 +717,7 @@ function loadSources(list,isSample,append){
   if(!append){S.join=null;S.cross=false;S.ai=null}
   S.sample=!!isSample;S.fileName=S.srcs.length>1?S.srcs[0].name+' + '+(S.srcs.length-1)+' arquivo(s)':S.srcs[0].name;
   S.srcTotals=S.srcs.flatMap(p=>p.foot||[]);S.disc=S.srcs.flatMap(p=>(p.disc||[]).map(d=>Object.assign({src:p.name},d)));S.raw0=S.srcs.reduce((a,p)=>a+(p.raw0||p.rows.length),0);S.gate=null;S.pilot=null;S.userMap=false;S.regId=null;S.drive=null;S.dlCount=0;S.driveLog=[];
-  rebuildData();S.scores=MODEL_ORDER.map(k=>({k,s:typeScore(k)})).sort((a,b)=>b.s-a.s);S.type=detectType();if(S.ccHint&&S.scores.some(x=>x.k===S.ccHint)){S.type=S.ccHint}S.ccHint=null;
+  rebuildData();S.scores=MODEL_ORDER.map(k=>({k,s:typeScore(k)})).sort((a,b)=>b.s-a.s);S.type=detectType();if(typeof S.ccHint==='string'&&S.scores.some(x=>x.k===S.ccHint))S.type=S.ccHint;else{const hs=[].concat(S.ccHint||[]);const cand=S.scores.filter(x=>hs.includes(x.k));if(cand.length){const best=S.scores[0];if(cand[0].s>=best.s*0.8)S.type=cand[0].k}}S.ccHint=null;
   autoMapAll();const cq=!append&&list.length===1&&list[0].aiSaved;if(cq){S.ai=JSON.parse(JSON.stringify(cq.ai));S.type=cq.type;rebuildData();S.map=Object.assign({},cq.map);S.rules=Object.assign({},S.rules,cq.rules||{});S.userMap=true}
   run();if(!cq&&!isSample&&AI_ON()&&IA.sample&&!IA.busy)setTimeout(()=>aiPlan(false),50)}
 const loadAoa=(aoa,name,isSample)=>loadSources([{name,aoa}],isSample,false);
@@ -1054,7 +1054,7 @@ function runTransform(){
      else{['ie','email','end'].forEach(x=>txt(rec,row,x));telF(rec,row,'tel')}
    }else if(k==='produtos'){
      const rawN=stripPdfHdr(val(row,'modelo'));if(isEmpty(rawN))rec.att.push('sem nome do produto');
-     const {name,info}=cleanName(rawN);put(rec,'modelo',rawN,name);if(/^[\s\-–]*\d+\s*(GB|TB)\b/i.test(String(rawN||''))){const mk=txt(rec,row,'marca')||'Aparelho',gb=(String(rawN).match(/(\d+)\s*(GB|TB)/i)||[]);rec.out.modelo=(mk+' '+(gb[1]?gb[1]+gb[2].toUpperCase():'')).trim();rec.iss.push('produto sem modelo ("'+String(rawN).slice(0,40)+'"): nome montado com a marca ('+rec.out.modelo+'), confira');rec.chg.push('modelo')}
+     const {name,info}=cleanName(rawN);put(rec,'modelo',rawN,name);{const m0=String(rec.out.modelo||''),m1=m0.replace(/(\d)(PRO|MAX|PLUS|MINI)\b/gi,'$1 $2');if(m1!==m0){rec.out.modelo=m1;rec.iss.push('nome com texto colado ("'+m0.slice(0,40)+'"): espaço incluído');if(!rec.chg.includes('modelo'))rec.chg.push('modelo')}}if(/^[\s\-–]*\d+\s*(GB|TB)\b/i.test(String(rawN||''))){const mk=txt(rec,row,'marca')||'Aparelho',gb=(String(rawN).match(/(\d+)\s*(GB|TB)/i)||[]);rec.out.modelo=(mk+' '+(gb[1]?gb[1]+gb[2].toUpperCase():'')).trim();rec.iss.push('produto sem modelo ("'+String(rawN).slice(0,40)+'"): nome montado com a marca ('+rec.out.modelo+'), confira');rec.chg.push('modelo')}
      const grp=cleanTxt(val(row,'subcat'));const cls=(()=>{const rc=val(row,'cls');if(!isEmpty(rc)&&/^[0-3]$/.test(String(rc).trim()))return +String(rc).trim();let c0=classify(name+' '+rawN,grp+' '+cleanTxt(val(row,'tipo')));if(c0!==0&&isEmpty(val(row,'tipo'))&&/^\d{15}$/.test(String(imeiClean(val(row,'imei'))||''))){c0=0;rec.iss.push('produto com IMEI tratado como aparelho')}return c0})();
      {/* Bike/Patinete: nome com bike/patinete/scooter/moto elétrica/potência em W, ou linha com chassi e motor */
        const nmU=noacc(name+' '+rawN+' '+grp).toUpperCase();const hasCh=S.headers.some(h=>/chassi/.test(noacc(h).toLowerCase()))&&!isEmpty(val(row,'imei'));
@@ -1848,7 +1848,7 @@ el.querySelectorAll('[data-cc]').forEach(b=>b.onclick=()=>pickStore(list[+b.data
 function batchPick(){const ids=S.batch||[];return (S.cc||[]).filter(x=>!ccResolved(x)&&ids.includes(String(x.storeId)))[0]||null}
 function pickStore(x,force){if(!x)return;S.ccReq={storeId:String(x.storeId),storeName:x.storeName||'',actionId:x.actionId||'',recebido:x.dataReceivedAt||x.requestedAt||'',recebidoReal:!!x.dataReceivedAt,requestedBy:x.requestedByName||'',sistema:x.sourceSystem||'',contents:x.contents||[]};
   {const sy=$('#sistema');if(sy&&x.sourceSystem)sy.value=x.sourceSystem;const rp=$('#resp');if(rp&&(force||!rp.value))rp.value=(x.assignee&&x.assignee.name)||'';const ui=$('#unitId');if(ui)ui.value=String(x.storeId||'')}
-  const ts=(x.contents||[]).map(c=>CC_TYPE[c]).filter(Boolean);S.ccHint=ts[0]||null;$('#empresa').value=x.storeName||'';const e=$('#empresa');e.dispatchEvent(new Event('change',{bubbles:true}));
+  const ts=(x.contents||[]).map(c=>CC_TYPE[c]).filter(Boolean);S.ccHint=ts.length?ts:null;$('#empresa').value=x.storeName||'';const e=$('#empresa');e.dispatchEvent(new Event('change',{bubbles:true}));
   goTab('arq');const dz=$('#drop');if(dz){dz.classList.add('hot');setTimeout(()=>dz.classList.remove('hot'),1800)}
   renderFalt();toast((force?'Próxima loja do lote: '+(x.storeName||x.storeId)+'. ':'Loja selecionada: ')+'empresa, tipo, responsável, sistema e ID preenchidos. Solte o arquivo aqui (a Loja 360 abre pelo botão do card).')}
 /* arquivos que ainda faltam + mensagem pronta para o cliente */
@@ -2592,7 +2592,7 @@ function errFromErp(er){let n=0;const KL={longo:'texto longo demais',inteiro:'pr
   if(n){errSave().then(()=>renderErr())}return n}
 
 const MANUAL_URL='https://claude.ai/artifact/PAJRZS5FTw8UCc37zpkvJD';
-const PROC_VER='v153 · 14/12/2026';
+const PROC_VER='v154 · 14/12/2026';
 const PROC=[
  ['Visão geral do fluxo',`<p>O painel recebe a planilha do cliente, reconhece o tipo, ajusta para o padrão dos modelos do MercadoPhone e mostra o que mudou. O processamento acontece no seu navegador; nada vai ao ERP sozinho.</p><p><b>Arquivo → Tipo e colunas → Verificação → Antes e depois → Relatório → Exportar e registrar.</b></p>`],
  ['1. Arquivo',`<ol><li>Preencha <b>Empresa</b>, <b>ID da loja (Unit ID)</b>, <b>Responsável</b> e <b>Sistema de origem</b>. Se a loja veio da Fila do CC, já vêm preenchidos.</li><li>Suba a planilha (.xlsx, .xls, .csv, .pdf com texto, .ods, .dbf, .dat ou .zip). No .zip o painel lista todas as planilhas antes de processar.</li><li>Em <b>Preparar dados</b>, escolha o que fazer com repetidas, canceladas e faixa de datas, e as regras da empresa (forma de pagamento e vendedor padrão). <b>Salvar perfil desta empresa</b> reaproveita nas próximas.</li></ol>`],
