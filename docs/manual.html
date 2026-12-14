@@ -76,7 +76,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <div class="eyebrow">Guia completo · Migração de dados</div>
 <h1>Manual do Organizador Mercadophone</h1>
 <p class="lead">Como transformar a planilha de um cliente no modelo de importação do MercadoPhone: do arquivo bruto até a importação confirmada, sem repetir os erros que já recusaram planilhas antes.</p>
-<div class="meta"><span>Versão do painel: v152</span><span>Atualizado em 14/12/2026</span><span>Prints reais do painel</span></div>
+<div class="meta"><span>Versão do painel: v153</span><span>Atualizado em 14/12/2026</span><span>Prints reais do painel</span></div>
 </header>
 
 <section id="visao">
@@ -409,6 +409,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <p>Este manual é atualizado sempre que o painel muda. Última coluna indica o que mudou na documentação.</p>
 <div class="tbl"><table>
 <tr><th>Painel</th><th>Data</th><th>Mudança no painel</th></tr>
+<tr><td>v153</td><td>14/12/2026</td><td>Confirmar importação: o pedido no Customer Center só é concluído e o cliente só recebe a mensagem no CRM quando todos os tipos pedidos (clientes, produtos, vendas…) já foram importados; nas planilhas anteriores o pedido segue Em andamento. O cliente não recebe a mensagem duas vezes na mesma migração</td></tr>
 <tr><td>v152</td><td>14/12/2026</td><td>Clientes: telefone incompleto (sem DDD ou com dígito a menos) fica vazio e entra como ajuste, sem travar a confirmação da importação</td></tr>
 <tr><td>v151</td><td>14/12/2026</td><td>Produtos (e49): sem categoria na origem, o tipo do produto da planilha (Capas, Películas, Fones…) vira a Categoria; a coluna Subtipo vai para Subcategoria; “Com identificação” também conta como vazio</td></tr>
 <tr><td>v150</td><td>14/12/2026</td><td>Vendas (e48): no relatório “Vendas Realizadas”, “Somente compra” e venda de R$ 0,00 sem pagamento saem como descarte; venda só com brinde pago usa o brinde como item; no Downgrade a Troca é reduzida ao valor da venda e a diferença devolvida vai para as Observações. Produtos (e49): categoria Novo/Seminovo vai para Estado do Aparelho; produto sem modelo recebe o nome da marca com o GB</td></tr>
