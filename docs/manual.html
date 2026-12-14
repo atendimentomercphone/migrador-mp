@@ -76,7 +76,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <div class="eyebrow">Guia completo · Migração de dados</div>
 <h1>Manual do Organizador Mercadophone</h1>
 <p class="lead">Como transformar a planilha de um cliente no modelo de importação do MercadoPhone: do arquivo bruto até a importação confirmada, sem repetir os erros que já recusaram planilhas antes.</p>
-<div class="meta"><span>Versão do painel: v154</span><span>Atualizado em 14/12/2026</span><span>Prints reais do painel</span></div>
+<div class="meta"><span>Versão do painel: v155</span><span>Atualizado em 14/12/2026</span><span>Prints reais do painel</span></div>
 </header>
 
 <section id="visao">
@@ -250,6 +250,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <tr><td>e47</td><td>CPF inválido (códigos internos no campo CPF) e cliente genérico “Não informado”</td><td>CPF/CNPJ com dígito verificador inválido vira 000.000.000-00 com aviso; “Não informado”/“Consumidor final” sai como descarte; “Não informado” nos outros campos fica vazio</td></tr>
 <tr><td>e48</td><td>Relatório “Vendas Realizadas” virava “Produto não informado” com um pagamento só</td><td>Cada venda é aberta em um item por linha (IMEI de cada aparelho na sua linha), um pagamento por forma (Cartão, PIX, Troca…), total no aparelho; troca, brindes e taxas vão para as Observações. “Somente compra” e venda de R$ 0,00 sem pagamento saem como descarte; no Downgrade a Troca é reduzida ao valor da venda</td></tr>
 <tr><td>e49</td><td>Categoria “Novo/Seminovo” e produto sem modelo (“- 128 GB (Seminovo)”)</td><td>Novo/Seminovo/Usado vai para Estado do Aparelho; produto sem modelo recebe o nome da marca com o GB (ex.: Samsung 128GB), com aviso; sem categoria, o tipo do produto da planilha (Capas, Películas…) vira a Categoria e o Subtipo vai para Subcategoria</td></tr>
+<tr><td>e50</td><td>Produto “(cópia)” duplicado; caixa de som de 200W como Bike/Patinete; caneta para iPad como Celular; câmera HD e chip de operadora como Peça</td><td>Cópia de produto já existente sai como descarte e “(cópia)” sai do nome; caixa, boombox, caneta, pencil, smartband, protetor, câmera HD/Instax, chip de operadora e microfone sem fio são acessórios</td></tr>
 <tr><td>e43</td><td>Data de pagamento vazia em despesas/compras já pagas (Status “Concluída”)</td><td>Lê a coluna Situação/Status: Pago, Concluída, Quitado… sem data de pagamento entram pagos pelo valor total na data da compra; aberto, pendente e cancelado não mudam</td></tr>
 <tr><td>e42</td><td>Painel não identificou a planilha de OS (código “OS 000387”)</td><td>Tira o prefixo OS/Nº e os zeros do código; Valor vira cobrança do serviço, Custo o custo; Preço/Custo Peças vão para a peça (sem nome vira “Peças - &lt;serviço&gt;”)</td></tr>
 <tr><td>e41</td><td>Venda código “NNNN”: A coluna Tipo de Entrega é obrigatória</td><td>Tipo de entrega sai só como Retirada ou Entrega (vazio, 0, data ou valor viram Retirada)</td></tr>
@@ -409,6 +410,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <p>Este manual é atualizado sempre que o painel muda. Última coluna indica o que mudou na documentação.</p>
 <div class="tbl"><table>
 <tr><th>Painel</th><th>Data</th><th>Mudança no painel</th></tr>
+<tr><td>v155</td><td>14/12/2026</td><td>Produtos (e50): cópia de cadastro (“POCO C71 (cópia)”) de um produto que já está na planilha sai como descarte e “(cópia)” sai do nome; caixa de som de 200W não vira mais Bike/Patinete; caixa, boombox, caneta, pencil, smartband, protetor, câmera HD/Instax, chip de operadora e microfone sem fio são acessórios</td></tr>
 <tr><td>v154</td><td>14/12/2026</td><td>Fila do CC: o tipo pedido no CC só decide o modelo quando bate com a planilha (antes, um pedido com Clientes, Produtos e Vendas fazia a planilha de produtos abrir como Clientes). Produtos: nome com texto colado (“7PLUS”, “13PRO”) ganha o espaço (e11)</td></tr>
 <tr><td>v153</td><td>14/12/2026</td><td>Confirmar importação: o pedido no Customer Center só é concluído e o cliente só recebe a mensagem no CRM quando todos os tipos pedidos (clientes, produtos, vendas…) já foram importados; nas planilhas anteriores o pedido segue Em andamento. O cliente não recebe a mensagem duas vezes na mesma migração</td></tr>
 <tr><td>v152</td><td>14/12/2026</td><td>Clientes: telefone incompleto (sem DDD ou com dígito a menos) fica vazio e entra como ajuste, sem travar a confirmação da importação</td></tr>
