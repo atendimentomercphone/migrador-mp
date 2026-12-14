@@ -35,3 +35,11 @@ Sempre que o usuário colar no chat um erro de importação do ERP (ex.: "O Gene
 2. Criar no `src.html` a regra que corrige o dado na hora de organizar (ajuste registrado em `rec.iss`) e a verificação em `bankCheck()` com o próximo código `eNN`.
 3. Acrescentar o erro ao `ERR_SEED` (área, erro como aparece, causa, regra, situação "Corrigido no painel" ou "Orientação (fora do painel)" quando a causa não é da planilha, origem, data).
 4. Seguir a regra "manual sempre atualizado" acima (CHANGELOG.tsv, `sync_manual.py`, tabela do Banco de erros no manual, prints, publicação dos dois artefatos e commit).
+
+# Regra do projeto: "confirmado" no chat = importar e confirmar no painel
+
+Combinado com o Ian em 14/12/2026: quando ele digitar **confirmado** no chat, pegar as planilhas organizadas que foram enviadas para ele naquela entrega e, no painel oficial (link acima):
+1. selecionar o pedido de migração da loja (Fila do CC); se houver dúvida sobre qual loja/pedido, perguntar antes;
+2. subir as planilhas da loja;
+3. conferir o banco de erros (sem erro em vermelho) e clicar em **Confirmar importação**, para rodar as automações (conclui o pedido no Customer Center, mensagem ao cliente no CRM Phone + nota interna, aviso no Slack, recibo no Drive).
+Sem "confirmado", não confirmar importação. Precisa de navegador conectado (Claude in Chrome ou o navegador do app); sem ele, avisar e esperar.
