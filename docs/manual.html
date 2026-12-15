@@ -76,7 +76,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <div class="eyebrow">Guia completo · Migração de dados</div>
 <h1>Manual do Organizador Mercadophone</h1>
 <p class="lead">Como transformar a planilha de um cliente no modelo de importação do MercadoPhone: do arquivo bruto até a importação confirmada, sem repetir os erros que já recusaram planilhas antes.</p>
-<div class="meta"><span>Versão do painel: v156</span><span>Atualizado em 15/12/2026</span><span>Prints reais do painel</span></div>
+<div class="meta"><span>Versão do painel: v157</span><span>Atualizado em 15/12/2026</span><span>Prints reais do painel</span></div>
 </header>
 
 <section id="visao">
@@ -252,6 +252,7 @@ footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--line);font-si
 <tr><td>e49</td><td>Categoria “Novo/Seminovo” e produto sem modelo (“- 128 GB (Seminovo)”)</td><td>Novo/Seminovo/Usado vai para Estado do Aparelho; produto sem modelo recebe o nome da marca com o GB (ex.: Samsung 128GB), com aviso; sem categoria, o tipo do produto da planilha (Capas, Películas…) vira a Categoria e o Subtipo vai para Subcategoria</td></tr>
 <tr><td>e50</td><td>Produto “(cópia)” duplicado; caixa de som de 200W como Bike/Patinete; caneta para iPad como Celular; câmera HD e chip de operadora como Peça</td><td>Cópia de produto já existente sai como descarte e “(cópia)” sai do nome; caixa, boombox, caneta, pencil, smartband, protetor, câmera HD/Instax, chip de operadora e microfone sem fio são acessórios</td></tr>
 <tr><td>e51</td><td>Estoque negativo e EAN de 14 dígitos travavam a confirmação; “Camera 600W” virava Bike/Patinete</td><td>Estoque negativo vira 0; EAN-14 começando com 0 vira EAN-13 (os demais ficam vazios como ajuste); câmera só é peça quando é de aparelho; câmera, LED e luminária com W não são bike</td></tr>
+<tr><td>e52</td><td>Relatório de estoque com IMEI e número de série no “Cód. interno”</td><td>Código interno vira SKU; 15 dígitos vão para IMEI; número de série vai para Serial; Cód. barra vai para EAN; rodapé do relatório sai como resumo</td></tr>
 <tr><td>e43</td><td>Data de pagamento vazia em despesas/compras já pagas (Status “Concluída”)</td><td>Lê a coluna Situação/Status: Pago, Concluída, Quitado… sem data de pagamento entram pagos pelo valor total na data da compra; aberto, pendente e cancelado não mudam</td></tr>
 <tr><td>e42</td><td>Painel não identificou a planilha de OS (código “OS 000387”)</td><td>Tira o prefixo OS/Nº e os zeros do código; Valor vira cobrança do serviço, Custo o custo; Preço/Custo Peças vão para a peça (sem nome vira “Peças - &lt;serviço&gt;”)</td></tr>
 <tr><td>e41</td><td>Venda código “NNNN”: A coluna Tipo de Entrega é obrigatória</td><td>Tipo de entrega sai só como Retirada ou Entrega (vazio, 0, data ou valor viram Retirada)</td></tr>
@@ -411,6 +412,7 @@ _Equipe de Importação MercadoPhone_</pre></div>
 <p>Este manual é atualizado sempre que o painel muda. Última coluna indica o que mudou na documentação.</p>
 <div class="tbl"><table>
 <tr><th>Painel</th><th>Data</th><th>Mudança no painel</th></tr>
+<tr><td>v157</td><td>15/12/2026</td><td>Produtos (e52): relatório de estoque com “Cód. interno” e “Cód. barra”: o código interno vira SKU, código de 15 dígitos vai para IMEI e número de série (AirPods, Apple Watch, Pencil) vai para Serial; “Cód. barra” vai para EAN; rodapé “VALORES DE VENDA”/“Custo total” sai como resumo; bateria portátil/externa é acessório</td></tr>
 <tr><td>v156</td><td>15/12/2026</td><td>Produtos (e51): estoque negativo vira 0; EAN de 14 dígitos começando com 0 vira EAN-13 (os demais ficam vazios como ajuste, sem travar); câmera, LED, ring light e luminária com potência em W não viram Bike/Patinete; câmera só é peça quando é de aparelho (traseira, frontal, iPhone, Samsung…); chip com recarga é acessório</td></tr>
 <tr><td>v155</td><td>14/12/2026</td><td>Produtos (e50): cópia de cadastro (“POCO C71 (cópia)”) de um produto que já está na planilha sai como descarte e “(cópia)” sai do nome; caixa de som de 200W não vira mais Bike/Patinete; caixa, boombox, caneta, pencil, smartband, protetor, câmera HD/Instax, chip de operadora e microfone sem fio são acessórios</td></tr>
 <tr><td>v154</td><td>14/12/2026</td><td>Fila do CC: o tipo pedido no CC só decide o modelo quando bate com a planilha (antes, um pedido com Clientes, Produtos e Vendas fazia a planilha de produtos abrir como Clientes). Produtos: nome com texto colado (“7PLUS”, “13PRO”) ganha o espaço (e11)</td></tr>
