@@ -43,3 +43,7 @@ Combinado com o Ian em 14/12/2026: quando ele digitar **confirmado** no chat, pe
 2. subir as planilhas da loja;
 3. conferir o banco de erros (sem erro em vermelho) e clicar em **Confirmar importação**, para rodar as automações (conclui o pedido no Customer Center, mensagem ao cliente no CRM Phone + nota interna, aviso no Slack, recibo no Drive).
 Sem "confirmado", não confirmar importação. Precisa de navegador conectado (Claude in Chrome ou o navegador do app); sem ele, avisar e esperar.
+
+# Regra do projeto: pedido sem arquivo há mais de 48 h = fechar no CC
+
+Combinado com o Ian em 18/12/2026: pedido de migração na etapa "Solicitada sem arquivo" (0 arquivos) aberto há mais de 48 horas (contadas de `requestedAt`) pode ser fechado no Customer Center sem perguntar de novo: `retention_update_challenge_store` com o `actionId` do pedido, `storeId`, `outcome: "nao_enviou_dados"` e uma `note` com a data da solicitação. Só esses; pedidos com arquivo ou em outra etapa não entram.
